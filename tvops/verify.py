@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import datetime
+import os
 import re
 from typing import List, Optional
 
@@ -114,3 +115,46 @@ def run(adb: Adb, launcher_pkg: str = "", screenshot: bool = True) -> HealthRepo
         checks=checks,
         checked_at=datetime.datetime.now().isoformat(timespec="seconds"),
     )
+
+
+# ---------------- 诊断报告（借鉴 MarcoTV HealthPanel / Diagnostics 的"可导出、可分享"设计） ----------------
+
+def to_markdown(report: HealthReport, device: Optional[dict] = None) -> str:
+    """把健康检查渲染成可直接贴到 Issue 里的 Markdown 报告。"""
+    dev = device or {}
+    lines = [
+        "# TVOps 诊断报告",
+        "",
+        "| 项 | 值 |",
+        "|---|---|",
+        f"| 时间 | {report.checked_at} |",
+        f"| 结论 | {'✅ 正常' if report.ok else '❌ 异常'} |",
+        f"| 健康分 | {report.score}/100 |",
+    ]
+    for k in ("brand", "model", "android", "sdk", "build", "launcher"):
+        if dev.get(k):
+            lines.append(f"| {k} | {dev[k]} |")
+    lines += ["", "## 检查明细", "", "| 级别 | 检查项 | 结果 | 详情 |", "|---|---|---|:--:|"]
+    for c in report.checks:
+        lvl = "硬" if c.hard else "软"
+        lines.append("| %s | %s | %s | %s |" % (
+            lvl, c.name, "✅" if c.passed else ("❌" if c.hard else "⚠️"),
+            (c.detail or "").replace("|", "\\|")[:120]))
+    bad = [c for c in report.checks if not c.passed and c.fix]
+    if bad:
+        lines += ["", "## 修复建议", ""]
+        for c in bad:
+            lines.append(f"- **{c.name}**：{c.fix}")
+    lines += ["", "> 本报告由 TVOps 本地生成，不含任何上传行为。分享前请自行删去 MAC / 序列号等隐私字段。"]
+    return "\n".join(lines)
+
+
+def save_report(report: HealthReport, out_dir: str = ".tvops/reports",
+                device: Optional[dict] = None) -> str:
+    """写入 .tvops/reports/，保留历史，便于对比"变好了还是变坏了"。"""
+    os.makedirs(out_dir, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    path = os.path.join(out_dir, "health-%s.md" % stamp)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(to_markdown(report, device))
+    return path

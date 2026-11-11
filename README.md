@@ -182,13 +182,16 @@ tvops/
 ├── README.md
 ├── docs/
 │   ├── DESIGN.md           # 分层架构与模块边界
-│   ├── FEATURE-MATRIX.md   # 与 6 个同类项目的逐项对比
+│   ├── FEATURE-MATRIX.md   # 与 7 个同类项目的逐项对比
 │   ├── SAFETY.md           # 安全模型、禁卸清单、防变砖
+│   ├── ONBOARDING.md       # 从零到验收：上手 + 三层验收 + 一键撤销
+│   ├── VERIFICATION.md     # 验证范围：哪些真机测过、哪些没有
 │   ├── ROADMAP.md          # 路线图
 │   └── knowledge/
 │       ├── push-back.md        # 静默回推对抗（乐视实战）
 │       ├── ad-chains.md        # 广告链路图谱
 │       ├── proxy-field-test.md # 网络层拦截实测报告
+│       ├── marco-tv-notes.md   # MarcoTV 调研：吸收了什么、不吸收什么
 │       └── letv-f55.md         # 机型档案
 ├── tvops/
 │   ├── cli.py              # 命令入口
@@ -224,7 +227,29 @@ tvops/
 
 ---
 
-## 七、许可与致谢
+## 七、验证范围（不说"应该可以"）
+
+| 状态 | 内容 |
+|---|---|
+| **真机验证** | 乐视 F55（EUI 8.0 / Android 6）：`probe` / `scan` / `verify` / `restore` / `guard` / `proxy` ✅；`apply` 仅验证单包，分批+回滚未端到端跑完 |
+| **真机验证** | 小米 4A（Android 6.0.1）：`probe` / `scan` ✅；`apply` 未执行 |
+| **离线测试** | `tests/test_smoke.py` 17 项全通过（分级、分批、DNS 导出、序列化） |
+| **未验证** | 通用 profile、TCL/海信/创维/索尼等品牌、`apply` 自动回滚分支、`guard --heal`、手机端 |
+
+完整清单与**失败项**（如乐视开机广告未消除）见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。
+
+### 三层验收（别把 L1 当 L3）
+
+```
+L1 执行  → 包真的被卸了吗          tvops scan
+L2 生效  → 电视还能正常用吗        tvops verify --report
+L3 持久  → 重启后还保持吗          tvops guard
+```
+
+**最容易翻车的是 L3。** 乐视的广告就是典型的"L1 通过、L3 失败"——
+卸载成功，重启后被厂商静默装回。
+
+## 八、许可与致谢
 
 MIT。设计与包清单参考并致谢：
 
@@ -232,5 +257,8 @@ MIT。设计与包清单参考并致谢：
 - [pengchujin/aerial-tv](https://github.com/pengchujin/aerial-tv) — 桌面接管与屏保能力
 - [0x192/universal-android-debloater](https://github.com/0x192/universal-android-debloater) — 分级清单方法论
 - [simbasjungles/free-my-tv](https://github.com/simbasjungles/free-my-tv) — 非 Android 平台覆盖思路
+- [Pilipala9919/MarcoTV](https://github.com/Pilipala9919/MarcoTV) — 恢复前预览、可导出诊断报告、
+  验证范围标注、三层验收方法论。**仅借鉴设计思路，未使用其任何代码**（MarcoTV 为 GPL-3.0-only，
+  本项目为 MIT，详见 [`docs/knowledge/marco-tv-notes.md`](docs/knowledge/marco-tv-notes.md) 第 5 节）
 
 本仓库不含任何厂商固件或 APK，仅使用电视自身开放的调试接口。

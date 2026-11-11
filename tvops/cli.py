@@ -244,6 +244,10 @@ def cmd_verify(args) -> int:
         print(f"  {mark} {c.name:<14} {c.detail}")
         if not c.passed and c.fix:
             print(f"      修复: {c.fix}")
+    if args.report:
+        dev = recon.probe(client).to_dict()
+        path = verify.save_report(report, os.path.join(STATE_DIR, "reports"), dev)
+        print(f"\n诊断报告已保存（可直接贴到 Issue）: {path}")
     if args.json:
         print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
     return 0 if report.ok else 3
@@ -282,6 +286,18 @@ def cmd_restore(args) -> int:
         print("请指定 --last 或 --snapshot <id>")
         return 2
     snap = restore.load(path)
+
+    if args.preview:
+        print(f"恢复预览（快照 {snap.get('id')}，{snap.get('created_at')}）")
+        print("-" * 72)
+        rows = restore.preview(client, snap)
+        for r in rows:
+            print("  %-42s 快照=%-4s 当前=%-4s %s" % (
+                r["package"], r["snapshot"], r["current"], r["action"]))
+        todo = [r for r in rows if r["action"].startswith(("还原", "装回"))]
+        print("\n将影响 %d 个包。确认后去掉 --preview 执行。" % len(todo))
+        return 0
+
     print(f"还原自 {snap.get('id')}（{snap.get('created_at')}）")
     results = restore.restore(client, snap, dry_run=args.dry_run)
     ok = sum(1 for v in results.values() if v == "已还原")
@@ -404,6 +420,8 @@ def build_parser() -> argparse.ArgumentParser:
     v = sub.add_parser("verify", help="健康检查")
     v.add_argument("--profile", help="用 profile 里的 launcher 做判据")
     v.add_argument("--json", action="store_true")
+    v.add_argument("--report", action="store_true",
+                   help="保存 Markdown 诊断报告到 .tvops/reports/")
     v.set_defaults(func=cmd_verify)
 
     sn = sub.add_parser("snapshot", help="快照")
@@ -414,6 +432,7 @@ def build_parser() -> argparse.ArgumentParser:
     rs = sub.add_parser("restore", help="按快照还原（两步法）")
     rs.add_argument("--last", action="store_true")
     rs.add_argument("--snapshot", help="快照路径或 ID")
+    rs.add_argument("--preview", action="store_true", help="只预览将影响哪些包，不执行")
     rs.add_argument("--dry-run", action="store_true")
     rs.set_defaults(func=cmd_restore)
 

@@ -69,6 +69,41 @@ def load(path: str) -> Dict:
         return json.load(f)
 
 
+def preview(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None) -> List[Dict]:
+    """恢复前预览：只看不动。
+
+    借鉴 MarcoTV 的"恢复前预览 + 恢复前备份原配置"——
+    还原是个不可逆的错觉（其实可逆，但会重新产生 /data/app 副本），
+    先让用户看清"将要发生什么"再执行。
+    """
+    rows: List[Dict] = []
+    targets = snapshot.get("packages", [])
+    if only:
+        wanted = set(only)
+        targets = [t for t in targets if t["name"] in wanted]
+
+    for item in targets:
+        pkg = item["name"]
+        now = adb.package_path(pkg)
+        snap_installed = bool(item.get("installed"))
+        if not snap_installed and not now:
+            action = "还原（恢复为已安装）"
+        elif not snap_installed and now:
+            action = "跳过（已是安装状态）"
+        elif snap_installed and not now:
+            action = "装回（快照记录为已安装，当前缺失）"
+        else:
+            action = "跳过（已是快照状态）"
+        rows.append({
+            "package": pkg,
+            "snapshot": "已安装" if snap_installed else "已卸载",
+            "current": "已安装" if now else "未安装",
+            "action": action,
+            "path": now,
+        })
+    return rows
+
+
 def restore(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None,
             dry_run: bool = False, logger=print) -> Dict[str, str]:
     """按快照还原。返回 {包名: 结果}。"""
