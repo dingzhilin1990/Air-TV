@@ -1,0 +1,236 @@
+# TVOps — Android TV 治理控制台
+
+> 把「去广告 / 去臃肿 / 换桌面 / 屏保美化」串成一条可计划、可验证、可回滚、可自愈的流水线。
+> **不 root、不刷机、不删系统文件**，所有变更都能一键还原。
+
+---
+
+## 一、为什么要做这个项目
+
+2026 年 10 月的开源电视清理浪潮里，已经有一批很成熟的项目：
+
+| 项目 | ★ | 强项 | 明显缺口 |
+|---|---|---|---|
+| [CleanYourTV](https://github.com/Gathin23/cleanyourtv) | 56K | 466 机型包清单、自研 572KB 启动器、30+ 插件 | 只 `pm disable-user`，**不管包被厂商静默装回** |
+| [Aerial TV](https://github.com/pengchujin/aerial-tv) | 7.4K | tvOS 风格桌面、航拍屏保、无障碍接管主页键 | **只是启动器**，不处理后台臃肿与广告链路 |
+| [UAD](https://github.com/0x192/universal-android-debloater) | 20K | Rust GUI、社区分级清单 | 面向手机/通用设备，无电视场景编排 |
+| [Free My TV](https://github.com/simbasjungles/free-my-tv) | 6.3K | 覆盖 LG webOS / Samsung Tizen | 以换主页为主，清理深度有限 |
+| [TV Detox](https://github.com/Ansub/tv-detox) | 1.7K | AI 提示词驱动，适配陌生机型 | 依赖 AI 订阅，无验证/守护 |
+| [TidyTV](https://github.com/jolan94/tidytv) | — | 纯手机端操作 | 无 PC 侧能力，无知识库 |
+
+**它们共同缺三件事**，而这三件事恰好是实战里最容易翻车的地方：
+
+1. **厂商会把删掉的包装回来。** 我们在乐视 F55 上实测：`com.stv.commonservice` 在开机约 3 分钟后
+   从 `g3.letv.com` 静默下载 `AdManager-v106.0.76` 装进 `/data/app`，把 `pm uninstall --user 0`
+   的状态直接覆盖。没有项目检测这件事，用户只会觉得"清完过几天又回来了"。
+2. **没人做健康检查。** 卸错一个系统服务，电视就卡在开机动画。现有工具都是"执行完就退出"，
+   不验证系统还能不能起来。
+3. **清理和美化是割裂的。** 用户要装两个项目、跑两套流程，还不知道先装桌面还是先卸包。
+
+TIOps 就是补这三块：**不重写启动器，把现有优秀项目编排起来，并加上守护与验证。**
+
+---
+
+## 二、五个核心差异
+
+### 1. 🛡 Guard — 回推对抗（现有项目都没有）
+
+```
+tvops guard --watch        # 持续监控，包被装回立刻发现
+tvops guard --heal         # 自动重清 + 记录审计日志
+tvops guard --boot-hook    # 开机自愈（配合手机端/路由器脚本）
+```
+
+- 记录"清理后的期望状态"（manifest），定期比对实际状态
+- 发现 `UPDATED_SYSTEM_APP` 回推 → 定位来源包 → 按策略重清或告警
+- 输出**回推链图谱**：谁下载的、从哪个域名、什么时间窗
+
+### 2. 🩺 Verify — 健康检查与自动回滚（防变砖）
+
+```
+tvops verify               # 启动完成度 / 桌面进程 / 焦点 / 崩溃 / 网络
+tvops apply --batch 5      # 每批 5 个包，批后自动 verify，失败即刻回滚该批
+```
+
+判据来自真实事故：`sys.boot_completed`、`init.svc.bootanim`、桌面进程、`FATAL EXCEPTION` 计数。
+**任何一批不过 → 自动回滚该批，绝不让电视留在半死状态。**
+
+### 3. 🧭 Plan — 先出计划再动手（默认 dry-run）
+
+```
+tvops scan                  # 包清单 + 三色风险分级
+tvops plan --profile letv-f55
+```
+
+计划里每个包都带：用途、风险等级、依赖的其它包、回滚命令、**禁止卸载原因**。
+危险项（如厂商守护服务）直接标红并锁定，必须 `--force` 二次确认。
+
+### 4. 🌐 DNS — 设备侧治不了就换层（知识变现）
+
+无 root 时，有些广告（尤其静默回推）设备侧无解。TVOps 不硬刚，直接产出**网关侧阻断方案**：
+
+```
+tvops dns --export adguard    # AdGuard Home 规则
+tvops dns --export hosts      # hosts 格式
+tvops dns --export router     # 通用路由器域名黑名单
+```
+
+并且区分**该拦**与**绝不能拦**（例如 `api-oeco-itv.cp21.ott.cibntv.net` 是业务主接口，
+拦了整个桌面会异常）——这些边界来自实战，不是猜的。
+
+### 5. 🛰 Proxy — 网关动不了时，在本机拦（2026-11-11 新增）
+
+设备无 root 时，`iptables` / `ndc` / 改 DNS 全被拒。唯一不改系统的办法：**让电视走本机代理**。
+
+```bash
+tvops proxy serve --mode observe --port 8889   # 先取证：看清电视在请求什么
+tvops proxy apply --host-ip 192.168.0.101      # 让电视走代理
+tvops proxy revert                             # 用完立刻清（否则电视断网）
+```
+
+实测能拦住 `stargazer`（推广位）、`dc`（上报）、`ark`（VAST 广告请求），
+并发现 `g3.letv.com` **根本不是**真实的 APK 下载通道 —— 真实通道是
+`upgrade-hdtv.cp21.ott.cibntv.net` 和 IP 直连 `42.81.254.79`。
+
+完整实测数据见 [`docs/knowledge/proxy-field-test.md`](docs/knowledge/proxy-field-test.md)。
+
+> ⚠️ 代理依赖电脑常开，代理挂了电视会断网。这是"取证工具"和"短期减广告"，
+> 不是长期方案。长期方案只有一个：换桌面 + 网关拦截。
+
+---
+
+## 三、功能全景
+
+| 能力 | CleanYourTV | Aerial | UAD | Free My TV | **TVOps** |
+|---|:--:|:--:|:--:|:--:|:--:|
+| 机型包清单 | ✅ 466 | ❌ | ✅ | ❌ | ✅ 继承 + 扩展 |
+| 三色风险分级 | ⚠️ | ❌ | ✅ | ❌ | ✅ |
+| 批量禁用 / 分批执行 | ✅ | ❌ | ✅ | ❌ | ✅ |
+| 快照 + 一键还原 | ✅ | ✅ | ⚠️ | ✅ | ✅ |
+| 干净启动器 | ✅ 自研 | ✅ 自研 | ❌ | ✅ | 🔗 集成 |
+| 航拍 / 本地视频屏保 | ❌ | ✅ | ❌ | ❌ | 🔗 集成 |
+| 多设备管理 | ⚠️ | ❌ | ✅ | ❌ | ✅ |
+| **回推检测 / 自愈** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
+| **健康检查 / 自动回滚** | ⚠️ | ✅ 自检 | ❌ | ❌ | **✅ ★** |
+| **广告链路取证** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
+| **DNS / 网关方案生成** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
+| **本机代理拦截 / 流量取证** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
+| 配置漂移检测 | ⚠️ check.py | ❌ | ❌ | ❌ | ✅ |
+| 中文机型知识库 | ✅ | ✅ | ⚠️ | ❌ | ✅ |
+| 零依赖 CLI | ❌ | ✅ sh | ❌ | ❌ | ✅ 纯标准库 |
+| Agent 提示词 | ✅ | ✅ | ❌ | ⚠️ | ✅ |
+
+★ = 差异化核心；🔗 = 调用现有开源方案，不重复造轮子。
+
+---
+
+## 四、快速开始
+
+### 环境
+
+- Python **3.9+**（零第三方依赖）
+- `adb`（Android platform-tools），或在配置里指定绝对路径
+- 电视与电脑同一局域网，已开启 ADB 调试
+
+### 三步
+
+```bash
+# 1. 发现设备并识别型号
+python -m tvops discover
+python -m tvops connect 192.168.1.20
+python -m tvops probe
+
+# 2. 扫描并生成计划（不会改动电视）
+python -m tvops scan
+python -m tvops plan --profile profiles/letv-f55.json
+
+# 3. 执行（分批 + 每批健康检查 + 自动回滚）
+python -m tvops apply --plan .tvops/plan-letv-f55.json --batch 5 --yes
+python -m tvops verify
+```
+
+### 加一层网络拦截（可选，设备侧治不了时）
+
+```bash
+# 先取证：看清电视到底在请求什么
+python -m tvops proxy serve --mode observe --port 8889
+python -m tvops proxy apply --host-ip 192.168.0.101
+python -m tvops proxy revert          # ★ 用完立刻清，否则电视断网
+
+# 再拦截
+python -m tvops proxy serve --mode block  --port 8889
+```
+
+### 出问题了
+
+```bash
+python -m tvops snapshot list
+python -m tvops restore --snapshot <id>     # 两步还原：装回 + 删副本
+python -m tvops doctor                      # 环境/连接自检
+```
+
+> **还原的两步法很关键**：只 `pm install -r` 会生成缺 `oat/lib` 的 `/data/app` 副本，
+> 实测会导致「守护服务已停止运行」崩溃循环；必须紧接 `pm uninstall <pkg>` 删副本回系统原版。
+> 这个坑已经固化进 `restore` 命令，详见 `docs/SAFETY.md`。
+
+---
+
+## 五、项目结构
+
+```
+tvops/
+├── README.md
+├── docs/
+│   ├── DESIGN.md           # 分层架构与模块边界
+│   ├── FEATURE-MATRIX.md   # 与 6 个同类项目的逐项对比
+│   ├── SAFETY.md           # 安全模型、禁卸清单、防变砖
+│   ├── ROADMAP.md          # 路线图
+│   └── knowledge/
+│       ├── push-back.md        # 静默回推对抗（乐视实战）
+│       ├── ad-chains.md        # 广告链路图谱
+│       ├── proxy-field-test.md # 网络层拦截实测报告
+│       └── letv-f55.md         # 机型档案
+├── tvops/
+│   ├── cli.py              # 命令入口
+│   ├── adb.py              # 传输层（自动重连 / 端口探测）
+│   ├── recon.py            # 侦察：指纹 / 包 / 进程 / 属性 / 日志
+│   ├── risk.py             # 三色分级与禁卸规则
+│   ├── plan.py             # 计划生成
+│   ├── apply.py            # 分批执行 + 健康门禁
+│   ├── verify.py           # 健康检查
+│   ├── restore.py          # 快照与两步还原
+│   ├── guard.py            # 漂移检测 / 自愈
+│   ├── dns.py              # 阻断方案导出
+│   └── netblock.py         # 本机 HTTP 代理：拦截 / 取证
+├── profiles/
+│   ├── letv-f55.json
+│   ├── xiaomi-mitv4a.json
+│   └── generic-androidtv.json
+└── scripts/
+    ├── tvops.sh
+    └── tvops.ps1
+```
+
+---
+
+## 六、设计原则
+
+1. **默认不动手。** 所有命令默认 dry-run，必须 `--yes` 才执行。
+2. **先验证再前进。** 每批变更后必须通过健康门禁，否则回滚该批。
+3. **不删系统文件。** 只用 `pm uninstall --user 0` / `pm disable-user` / `settings`，全部可逆。
+4. **不重造轮子。** 启动器与屏保直接集成 Aerial / CleanYourTV，TVOps 只做编排与守护。
+5. **知识即代码。** 每台电视的坑写成 profile 与 knowledge 文档，可复用到同型号。
+6. **失败要可解释。** 每个失败都输出"为什么 + 怎么修 + 怎么还原"。
+
+---
+
+## 七、许可与致谢
+
+MIT。设计与包清单参考并致谢：
+
+- [Gathin23/cleanyourtv](https://github.com/Gathin23/cleanyourtv) — 机型清单与启动器思路
+- [pengchujin/aerial-tv](https://github.com/pengchujin/aerial-tv) — 桌面接管与屏保能力
+- [0x192/universal-android-debloater](https://github.com/0x192/universal-android-debloater) — 分级清单方法论
+- [simbasjungles/free-my-tv](https://github.com/simbasjungles/free-my-tv) — 非 Android 平台覆盖思路
+
+本仓库不含任何厂商固件或 APK，仅使用电视自身开放的调试接口。

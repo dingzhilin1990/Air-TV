@@ -1,0 +1,47 @@
+{
+  "name": "小米电视 4A (PatchWall / Android 6)",
+  "model": "MiTV4A",
+  "brand": "Xiaomi",
+  "launcher": "com.mitv.tvhome",
+  "notes": [
+    "用户实机：主卧 192.168.1.98，Android 6.0.1。",
+    "小米桌面本身是广告载体，但卸载 com.mitv.tvhome 会失去 Home，换 Aerial 后可保留不卸。",
+    "com.miui.systemAdSolution 是小米广告投放，优先 disable 而非 uninstall。"
+  ],
+  "keep": [
+    "com.mitv.tvhome",
+    "com.mitv.codec.update",
+    "com.mitv.cloudcontrol",
+    "com.android.systemui",
+    "com.android.settings",
+    "com.android.packageinstaller",
+    "com.xiaomi.tweather"
+  ],
+  "disable": [
+    "com.mitv.shoplugin",
+    "com.miui.systemAdSolution"
+  ],
+  "optional": [
+    "com.xiaomi.mitv.shop",
+    "com.xiaomi.mitv.gamecenter",
+    "com.xiaomi.mitv.appstore",
+    "com.xiaomi.mitv.payment",
+    "com.xiaomi.mitv.karaoke",
+    "com.xiaomi.mitv.education"
+  ],
+  "danger": [],
+  "purposes": {
+    "com.mitv.tvhome": "PatchWall 桌面本体（换桌面后可保留）",
+    "com.mitv.codec.update": "解码器更新",
+    "com.mitv.cloudcontrol": "云控",
+    "com.mitv.shoplugin": "小米商城插件",
+    "com.miui.systemAdSolution": "小米广告投放服务",
+    "com.xiaomi.mitv.shop": "小米商城",
+    "com.xiaomi.mitv.gamecenter": "游戏中心",
+    "com.xiaomi.mitv.appstore": "应用商店",
+    "com.xiaomi.mitv.payment": "支付",
+    "com.xiaomi.mitv.karaoke": "K 歌",
+    "com.xiaomi.mitv.education": "教育"
+  },
+  "dns_profile": "xiaomi"
+}

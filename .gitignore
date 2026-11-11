@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.tvops/
+tests/_tmp_plan.json
+.venv/
+venv/

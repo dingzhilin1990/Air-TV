@@ -1,0 +1,72 @@
+# 路线图
+
+## v0.1 — MVP：能扫、能计划、能安全执行（当前）
+
+**目标**：一台电视，从连接到验证跑通闭环，任何一步失败都能还原。
+
+交付：
+
+- [x] `discover` / `connect` / `probe` — 设备发现与指纹
+- [x] `scan` — 包清单 + 三色分级 + 禁卸规则
+- [x] `plan` — 生成 JSON 计划，默认 dry-run
+- [x] `apply` — 分批执行 + 批间健康门禁 + 失败回滚该批
+- [x] `verify` — 启动/桌面/崩溃/截图四类检查，0-100 打分
+- [x] `snapshot` / `restore` — 快照 + 两步还原
+- [x] `guard` — 期望态 vs 实际态 diff
+- [x] `dns` — AdGuard / hosts / router 三种导出
+- [x] 3 个 profile：`letv-f55` / `xiaomi-mitv4a` / `generic-androidtv`
+
+验收标准：
+
+1. 在任意 Android TV 上 `scan → plan` 不改动设备
+2. `apply --batch 5` 中途拔网线，重连后能续跑或回滚
+3. 卸错一个 yellow 包后 `restore --last` 能恢复且不产生崩溃副本
+4. `verify` 对"卡开机动画"和"正常桌面"两种状态判断正确
+
+## v0.2 — 守护与归因
+
+- [x] `proxy serve/apply/revert` 本机代理拦截与流量取证
+- [ ] `proxy --guard`：apply 后自动挂守护，检测到代理进程异常立即 revert
+- [ ] 代理规则热更新（域名轮换时不用重启进程）
+- [ ] `guard --watch` 常驻轮询（默认 10 分钟）
+- [ ] 回推归因：把 `pm path` 变化关联到 logcat 的下载/安装记录
+- [ ] 回推链图谱：输出"谁 → 从哪 → 装了什么 → 什么时间"
+- [ ] `apply --resume` 断点续跑
+- [ ] `diff` 两台同型号电视的配置差异
+- [ ] 固件更新后自动复核（`verify --after-ota`）
+
+## v0.3 — 多端
+
+- [ ] 手机端（Android）：扫码连接 + 一键 apply + 通知告警
+- [ ] 单文件发布：`tvops.pyz`，双击即用
+- [ ] Agent 提示词包：给 WorkBuddy / Claude Code / Codex 的标准流程
+- [ ] Telegram / 企业微信告警（guard 发现回推时推送）
+
+## v0.4 — 集成层
+
+- [ ] `reskin --launcher aerial|cleanyourtv|freemytv`
+- [ ] `screensaver --source aerial|local|photos`
+- [ ] 主题推送（复用 CleanYourTV `theme.sh` 的 config.json 契约）
+- [ ] 视频屏保本地导入（参考 Aerial `SCREENSAVER_VIDEOS.md` 的分片上传与容量校验）
+
+## v1.0 — 知识库与社区
+
+- [ ] 机型档案 50+，每份含"禁卸项 / 回推链 / DNS 建议"
+- [ ] 社区贡献流程：`tvops scan --export` 直接生成可提交的 profile
+- [ ] Profile 校验 CI：禁卸包不得出现在 green
+- [ ] 事故库：每类失败附复现步骤与修复命令
+
+## 不做的事
+
+| 不做 | 原因 |
+|---|---|
+| 自研启动器 | Aerial / CleanYourTV 已经很好，重造是浪费 |
+| 内置厂商 APK | 版权与合规风险 |
+| 一键 root / 刷机 | 风险不可控，与"可逆"原则冲突 |
+| 绕过 DRM / 锁 | 越界 |
+| 云端收集设备数据 | 隐私 |
+
+## 里程碑判据
+
+v0.1 能否发布，只看一条：**在一台"卸错就卡开机"的国产电视上，能否 10 分钟内救回来。**
+乐视 F55 是现成的试金石。
