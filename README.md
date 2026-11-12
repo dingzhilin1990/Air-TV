@@ -191,7 +191,8 @@ tvops/
 │       ├── push-back.md        # 静默回推对抗（乐视实战）
 │       ├── ad-chains.md        # 广告链路图谱
 │       ├── proxy-field-test.md # 网络层拦截实测报告
-│       ├── marco-tv-notes.md   # MarcoTV 调研：吸收了什么、不吸收什么
+│       ├── marco-tv-notes.md   # MarcoTV 调研：备份预览 / 诊断报告 / 三层验收
+│       ├── free-my-tv-notes.md # Free My TV 调研：TV 内自连 ADB / Watchdog
 │       └── letv-f55.md         # 机型档案
 ├── tvops/
 │   ├── cli.py              # 命令入口
@@ -260,5 +261,8 @@ MIT。设计与包清单参考并致谢：
 - [Pilipala9919/MarcoTV](https://github.com/Pilipala9919/MarcoTV) — 恢复前预览、可导出诊断报告、
   验证范围标注、三层验收方法论。**仅借鉴设计思路，未使用其任何代码**（MarcoTV 为 GPL-3.0-only，
   本项目为 MIT，详见 [`docs/knowledge/marco-tv-notes.md`](docs/knowledge/marco-tv-notes.md) 第 5 节）
+- [simbasjungles/free-my-tv](https://github.com/simbasjungles/free-my-tv) — Watchdog 崩溃熔断思路、
+  回滚后复验、PROTECTED 保护列表分类、快照双写电视侧。MIT 许可，详见
+  [`docs/knowledge/free-my-tv-notes.md`](docs/knowledge/free-my-tv-notes.md)
 
 本仓库不含任何厂商固件或 APK，仅使用电视自身开放的调试接口。

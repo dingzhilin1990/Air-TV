@@ -22,8 +22,21 @@ def _dir(out_dir: str) -> str:
     return out_dir
 
 
+def _mirror(local_path: str, adb: Adb) -> bool:
+    """把快照复制一份到电视 /sdcard/.tvops/。
+
+    借鉴 Free My TV「关闭状态表存在 TV 侧」的做法：换一台电脑、或本地
+    .tvops 目录丢了，仍能从电视把快照拉回来。
+    """
+    try:
+        adb.shell("mkdir -p /sdcard/.tvops", 20)
+        return adb.push(local_path, "/sdcard/.tvops/" + os.path.basename(local_path))
+    except Exception:
+        return False
+
+
 def create(adb: Adb, profile: DeviceProfile, entries: List[PackageEntry],
-           out_dir: str = ".tvops") -> str:
+           out_dir: str = ".tvops", mirror: bool = False) -> str:
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     sid = f"{stamp}-{profile.slug()[:16] or 'device'}"
     data = {
@@ -39,6 +52,8 @@ def create(adb: Adb, profile: DeviceProfile, entries: List[PackageEntry],
     path = os.path.join(_dir(out_dir), f"snapshot-{sid}.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+    if mirror:
+        _mirror(path, adb)
     return path
 
 

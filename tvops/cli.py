@@ -269,8 +269,10 @@ def cmd_snapshot(args) -> int:
     profile = _load_profile(profile_path) if os.path.exists(profile_path) else {}
     entries = recon.build_entries(client, profile, Classifier(profile), profile.get("purposes", {}))
     prof = recon.probe(client, profile.get("launcher", ""))
-    path = restore.create(client, prof, entries, STATE_DIR)
+    path = restore.create(client, prof, entries, STATE_DIR, mirror=args.mirror)
     print(f"✅ 快照已保存: {path}")
+    if args.mirror:
+        print("   已复制一份到电视 /sdcard/.tvops/（换电脑也能恢复）")
     return 0
 
 
@@ -427,6 +429,8 @@ def build_parser() -> argparse.ArgumentParser:
     sn = sub.add_parser("snapshot", help="快照")
     sn.add_argument("action", choices=["create", "list"])
     sn.add_argument("--profile")
+    sn.add_argument("--mirror", action="store_true",
+                    help="同时复制一份到电视 /sdcard/.tvops/")
     sn.set_defaults(func=cmd_snapshot)
 
     rs = sub.add_parser("restore", help="按快照还原（两步法）")

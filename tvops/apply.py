@@ -11,6 +11,9 @@ from . import recon, verify
 from .adb import Adb
 from .model import Plan
 
+# 连续多少批健康检查失败后熔断（借鉴 Free My TV 的 Watchdog：不无限重试）
+MAX_CONSECUTIVE_FAIL = 2
+
 
 @dataclass
 class BatchResult:
@@ -77,6 +80,7 @@ def apply(adb: Adb, plan: Plan, yes: bool = False,
           logger: Callable[[str], None] = print,
           out_dir: str = ".tvops") -> ApplyResult:
     result = ApplyResult(started_at=datetime.datetime.now().isoformat(timespec="seconds"))
+    consecutive_fail = 0
 
     if plan.dry_run and not yes:
         logger("当前是 dry-run 计划，未执行。加 --yes 或重新 plan --execute 后执行。")
@@ -109,10 +113,31 @@ def apply(adb: Adb, plan: Plan, yes: bool = False,
                 for pkg in step.packages:
                     logger(f"     ↩️ {pkg}: {_install_back(adb, pkg)}")
                 batch.rolled_back = True
+
+                # ★ 回滚后复验（借鉴 Free My TV 的 Watchdog 思路：不能假设回滚一定成功）
+                after = verify.run(adb, launcher)
+                logger(f"  🩺 回滚后复验：{after.summary()}")
+
                 result.batches.append(batch)
-                result.aborted = True
-                result.abort_reason = f"第 {step.batch} 批健康检查失败（score={report.score}）"
-                break
+                if not after.ok:
+                    result.aborted = True
+                    result.abort_reason = (
+                        f"第 {step.batch} 批回滚后仍不健康（score={after.score}）。"
+                        f"请立即执行：tvops restore --last"
+                    )
+                    break
+
+                consecutive_fail += 1
+                if consecutive_fail >= MAX_CONSECUTIVE_FAIL:
+                    result.aborted = True
+                    result.abort_reason = (
+                        f"连续 {consecutive_fail} 批健康检查失败，已熔断。"
+                        f"建议排查后执行：tvops restore --last"
+                    )
+                    break
+                continue
+
+            consecutive_fail = 0
 
         result.batches.append(batch)
 

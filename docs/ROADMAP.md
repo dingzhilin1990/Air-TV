@@ -37,6 +37,10 @@
 
 ## v0.3 — 多端
 
+- [ ] **电视端自愈 App（最高优先）**：在电视内部 `adb connect 127.0.0.1:5555`，
+      开机后自查包是否被静默装回、自动重清、必要时回退。
+      这是把 `guard` 从"需要电脑常开"变成"电视自己管自己"的唯一路径。
+      思路来自 [free-my-tv](https://github.com/simbasjungles/free-my-tv) 的"TV 内自连 ADB"。
 - [ ] 手机端（Android）：扫码连接 + 一键 apply + 通知告警
 - [ ] 单文件发布：`tvops.pyz`，双击即用
 - [ ] Agent 提示词包：给 WorkBuddy / Claude Code / Codex 的标准流程

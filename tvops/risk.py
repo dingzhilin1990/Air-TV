@@ -41,6 +41,12 @@ FORBIDDEN_EXACT: Dict[str, str] = {
     "com.mitv.codec.update": "解码器更新",
     "com.mitv.cloudcontrol": "云控",
     "com.miui.systemAdSolution": "小米广告投放（仅建议 disable，不建议 uninstall）",
+    # 输入 / 遥控 / 音频（分类参考 Free My TV 的 PROTECTED 清单）
+    "com.android.inputmethod.latin": "输入法：删除后无法用遥控器输入文字",
+    "com.android.bluetooth": "蓝牙服务：遥控器配对与蓝牙音频依赖",
+    "com.google.android.tv.remote.service": "电视遥控服务",
+    "com.google.android.apps.tvremote": "Google TV 遥控",
+    "com.android.tv.settings": "电视设置",
 }
 
 FORBIDDEN_PREFIX = (
