@@ -277,7 +277,11 @@ class Report:
 
 ## 八、分阶段实施
 
-### 阶段 1：适配器层（P0，不改现有代码）
+### 阶段 1：适配器层（P0，不改现有代码）✅ 已完成（2026-11-23）
+
+**实际落地**：`profiles/launchers.json`（7 桌面 + 2 工具）、`adapters/launcher.py`、
+`workflows/reskin.py`、`tvops reskin list/install`、测试 17→24 项。
+未做真机验证（无可用设备）。
 
 **交付**：
 - `adapters/launcher/base.py`（契约）

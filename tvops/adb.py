@@ -158,6 +158,19 @@ class Adb:
 
     # ---------- 文件 ----------
 
+    def install(self, apk_path: str, replace: bool = True,
+                grant: bool = True, timeout: int = 240) -> Tuple[bool, str]:
+        """安装 APK。返回 (是否成功, 原始输出)。"""
+        args = ["-s", self.serial, "install"]
+        if replace:
+            args.append("-r")
+        if grant:
+            args.append("-g")
+        args.append(apk_path)
+        code, out = self._exec(args, timeout)
+        text = out.decode("utf-8", "replace").replace("\r", "").strip()
+        return ("Success" in text), text
+
     def pull(self, remote: str, local: str, timeout: int = 60) -> bool:
         code, _ = self._exec(["-s", self.serial, "pull", remote, local], timeout)
         return code == 0

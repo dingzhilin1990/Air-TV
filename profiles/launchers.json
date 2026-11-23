@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "updated": "2026-11-23",
+  "_note": "适配器元数据。URL 为空表示需手动提供或从 releases_page 取，不编造直链。改这里不用改代码。",
+  "launchers": [
+    {
+      "key": "aerial",
+      "name": "Aerial TV",
+      "type": "launcher",
+      "repo": "https://github.com/pengchujin/aerial-tv",
+      "releases_page": "https://github.com/pengchujin/aerial-tv/releases",
+      "package": "app.orchard.tv",
+      "min_sdk": 21,
+      "max_sdk": 0,
+      "variants": {
+        "standard": {"url": null, "sha256": null},
+        "guard": {"url": null, "sha256": null},
+        "lite": {"url": null, "sha256": null, "min_sdk": 14}
+      },
+      "home_guard": true,
+      "requires": ["WRITE_SECURE_SETTINGS", "notification_listener", "accessibility"],
+      "notes": "需无障碍 + 通知监听才能接管主页键；机型覆盖最广（小米/TCL/创维/索尼/海信）"
+    },
+    {
+      "key": "halo-tv",
+      "name": "HaloTV",
+      "type": "launcher",
+      "repo": "https://github.com/Null9797/halo-tv",
+      "releases_page": "https://github.com/Null9797/halo-tv/releases",
+      "package": "",
+      "min_sdk": 21,
+      "max_sdk": 0,
+      "variants": {
+        "standard": {
+          "url": "https://github.com/Null9797/halo-tv/releases/download/v3.5.3-halo/HaloTV-3.5.3-standard.apk",
+          "sha256": null
+        },
+        "guard": {
+          "url": "https://github.com/Null9797/halo-tv/releases/download/v3.5.3-halo/HaloTV-3.5.3-guard.apk",
+          "sha256": null
+        },
+        "lite": {
+          "url": "https://github.com/Null9797/halo-tv/releases/download/v3.5.3-halo/HaloTV-3.5.3-lite.apk",
+          "sha256": null,
+          "min_sdk": 14
+        }
+      },
+      "home_guard": true,
+      "requires": ["accessibility"],
+      "notes": "Aerial 二次开发。Standard/Guard 同包名二选一，Lite 独立包名。可与 Aerial 共存"
+    },
+    {
+      "key": "tigris",
+      "name": "Tigris",
+      "type": "launcher",
+      "repo": "https://github.com/lesnolie/Tigris",
+      "releases_page": "https://github.com/lesnolie/Tigris/releases",
+      "package": "com.leslie.tvhome",
+      "min_sdk": 28,
+      "max_sdk": 0,
+      "variants": {
+        "standard": {
+          "url": "https://github.com/lesnolie/Tigris/releases/download/v2.0.29/Tigris-v2.0.29.apk",
+          "sha256": null
+        },
+        "guard": {
+          "url": "https://github.com/lesnolie/Tigris/releases/download/v2.0.29/Tigris-guard-v2.0.29.apk",
+          "sha256": null
+        }
+      },
+      "home_guard": true,
+      "requires": ["accessibility"],
+      "notes": "仅 Android 9+。Guard 不声明 HOME，靠前台守护——TCL 固件只接受自家签名的 HOME 声明，必须用 Guard"
+    },
+    {
+      "key": "tvhome-zh",
+      "name": "tvhome-zh",
+      "type": "launcher",
+      "repo": "https://github.com/mclhm8182/tvhome-zh",
+      "releases_page": "https://github.com/mclhm8182/tvhome-zh/releases",
+      "package": "com.gathin.tvhome",
+      "min_sdk": 21,
+      "max_sdk": 0,
+      "variants": {
+        "standard": {"url": null, "sha256": null}
+      },
+      "home_guard": false,
+      "requires": ["ACCESS_FINE_LOCATION"],
+      "notes": "CleanYourTV 启动器中文预编译版，373KB。设 Home 后需 pm grant ACCESS_FINE_LOCATION"
+    },
+    {
+      "key": "weatherglass",
+      "name": "Weatherglass TV",
+      "type": "launcher",
+      "repo": "https://github.com/faizaldjoo/weatherglass-tv",
+      "releases_page": "https://github.com/faizaldjoo/weatherglass-tv/releases",
+      "package": "",
+      "min_sdk": 28,
+      "max_sdk": 0,
+      "variants": {
+        "standard": {"url": null, "sha256": null}
+      },
+      "home_guard": false,
+      "requires": [],
+      "notes": "Free My TV 改装版，天空跟随真实天气。Android 9+，含 Lite 主题"
+    },
+    {
+      "key": "tv-detox",
+      "name": "tv-detox",
+      "type": "launcher",
+      "repo": "https://github.com/Ansub/tv-detox",
+      "mirror": "https://gitcode.com/gh_mirrors/tv/tv-detox",
+      "releases_page": "https://github.com/Ansub/tv-detox/releases",
+      "package": "",
+      "min_sdk": 21,
+      "max_sdk": 0,
+      "variants": {
+        "standard": {"url": null, "sha256": null, "build_required": true}
+      },
+      "home_guard": false,
+      "requires": [],
+      "notes": "无预编译 APK，需 JDK+SDK 自行构建。定位是老电视提速 + 极简桌面"
+    },
+    {
+      "key": "aiandroid-tvhome",
+      "name": "tvhome (AiAndroid)",
+      "type": "launcher",
+      "repo": "https://github.com/AiAndroid/tvhome",
+      "releases_page": "",
+      "package": "",
+      "min_sdk": 17,
+      "max_sdk": 0,
+      "variants": {
+        "standard": {"url": null, "sha256": null, "build_required": true}
+      },
+      "home_guard": false,
+      "requires": [],
+      "notes": "⚠️ 2016 年项目，最后提交 2016-06，无 Release、无 LICENSE。仅作老设备基线参考，不推荐新装"
+    },
+    {
+      "key": "developer-enabler",
+      "name": "android-tv-developer-enabler",
+      "type": "helper",
+      "repo": "https://github.com/BuddhaYi/android-tv-developer-enabler",
+      "releases_page": "https://github.com/BuddhaYi/android-tv-developer-enabler",
+      "package": "",
+      "min_sdk": 21,
+      "max_sdk": 0,
+      "variants": {
+        "standard": {
+          "url": "https://github.com/BuddhaYi/android-tv-developer-enabler/raw/main/apk/android-tv-developer-enabler.apk",
+          "sha256": null
+        }
+      },
+      "home_guard": false,
+      "requires": [],
+      "notes": "不是桌面。12KB，9 种路径打开被隐藏的开发者选项。对应 tvops adb-guide"
+    },
+    {
+      "key": "z7x-adb",
+      "name": "极米 ADB 开启器",
+      "type": "helper",
+      "repo": "https://github.com/code-ant/z7x-adb",
+      "releases_page": "https://github.com/code-ant/z7x-adb/releases",
+      "package": "",
+      "min_sdk": 26,
+      "max_sdk": 0,
+      "variants": {
+        "standard": {
+          "url": "https://github.com/code-ant/z7x-adb/releases/latest/download/Z7X-ADB.apk",
+          "sha256": null
+        }
+      },
+      "home_guard": false,
+      "requires": [],
+      "notes": "不是桌面。极米 Z7X/H3S/Z9X/M1/Z6/Z8X 系列开网络 ADB。前提 ro.adb.secure=0"
+    }
+  ]
+}

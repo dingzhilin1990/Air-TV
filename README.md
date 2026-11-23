@@ -212,7 +212,11 @@ tvops/
 │   ├── guard.py            # 漂移检测 / 自愈
 │   ├── dns.py              # 阻断方案导出
 │   ├── netblock.py         # 本机 HTTP 代理：拦截 / 取证
-│   └── adbguide.py         # ADB 开启指南与救援通道
+│   ├── adbguide.py         # ADB 开启指南与救援通道
+│   ├── adapters/
+│   │   └── launcher.py     # 桌面适配器（元数据驱动，9 个项目统一接入）
+│   └── workflows/
+│       └── reskin.py       # 换桌面流程：装 → 设 Home → 三层验收 → 失败回滚
 ├── profiles/
 │   ├── letv-f55.json
 │   ├── xiaomi-mitv4a.json

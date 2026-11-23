@@ -10,6 +10,7 @@ import sys
 from typing import List, Optional
 
 from . import __version__, adbguide, dns, guard, netblock, plan as plan_mod, recon, restore, verify
+from .workflows import reskin as reskin_wf
 from .adb import Adb, AdbError
 from .apply import apply as apply_plan
 from .risk import Classifier
@@ -387,6 +388,16 @@ def cmd_doctor(args) -> int:
     return 0
 
 
+def cmd_reskin(args) -> int:
+    if args.action == "list" or not args.launcher:
+        reskin_wf.render_list()
+        return 0
+    client = _adb(args)
+    r = reskin_wf.run(
+        client, args.launcher, args.variant or "", args.dry_run, args.apk or "")
+    return 0 if r.get("ok") else 3
+
+
 def cmd_adb_guide(args) -> int:
     brand, model = args.brand or "", args.model or ""
     if not brand:
@@ -491,6 +502,14 @@ def build_parser() -> argparse.ArgumentParser:
     dr.add_argument("--ensure-adb", action="store_true",
                     help="检查并恢复 ADB 常开（救援通道），清理前建议先跑")
     dr.set_defaults(func=cmd_doctor)
+
+    rk = sub.add_parser("reskin", help="换桌面：安装 + 设 Home + 三层验收")
+    rk.add_argument("action", nargs="?", default="list", choices=["list", "install"])
+    rk.add_argument("--launcher", help="桌面 key，见 tvops reskin list")
+    rk.add_argument("--variant", default="", help="standard / guard / lite")
+    rk.add_argument("--apk", help="本地 APK 路径（跳过下载）")
+    rk.add_argument("--dry-run", action="store_true", help="只显示将执行的步骤")
+    rk.set_defaults(func=cmd_reskin)
 
     ag = sub.add_parser("adb-guide", help="ADB 开启指南（含入口被隐藏时的 9 种路径）")
     ag.add_argument("--brand", help="品牌：xiaomi/tcl/sony/letv/hisense")

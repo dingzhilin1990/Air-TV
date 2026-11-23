@@ -136,5 +136,68 @@ class TestModel(unittest.TestCase):
         self.assertEqual(p.model, "F55")
 
 
+class TestLaunchers(unittest.TestCase):
+    def setUp(self):
+        from tvops.adapters import launcher as L
+        self.L = L
+        self.specs = L.all_specs()
+
+    def test_registry_loaded(self):
+        self.assertGreaterEqual(len(self.specs), 8)
+        keys = {s.key for s in self.specs}
+        for k in ["aerial", "halo-tv", "tigris", "tvhome-zh", "weatherglass"]:
+            self.assertIn(k, keys)
+
+    def test_tigris_package_and_sdk(self):
+        s = self.L.get_spec("tigris")
+        self.assertEqual(s.package, "com.leslie.tvhome")
+        self.assertEqual(s.min_sdk, 28)
+        self.assertIn("guard", s.variants)
+
+    def test_helper_not_launcher(self):
+        for k in ["developer-enabler", "z7x-adb"]:
+            s = self.L.get_spec(k)
+            self.assertEqual(s.type, "helper", f"{k} 应为 helper")
+
+    def test_prereq_rejects_old_sdk(self):
+        adp = self.L.GenericLauncher(self.L.get_spec("tigris"))
+        checks = adp.check_prereq(sdk=23)
+        hard_fail = [c for c in checks if c.hard and not c.passed]
+        self.assertTrue(hard_fail, "SDK 23 装 Tigris(28+) 应被拒")
+
+    def test_prereq_missing_url_marks_soft(self):
+        adp = self.L.GenericLauncher(self.L.get_spec("aerial"))
+        checks = adp.check_prereq(sdk=30)
+        url_check = [c for c in checks if c.name == "有可用 APK"][0]
+        self.assertFalse(url_check.hard, "缺直链不应是硬失败")
+
+    def test_build_required_is_hard(self):
+        adp = self.L.GenericLauncher(self.L.get_spec("tv-detox"))
+        checks = adp.check_prereq(sdk=30)
+        b = [c for c in checks if c.name == "需自行构建"][0]
+        self.assertFalse(b.passed)
+        self.assertTrue(b.hard)
+
+    def test_sha256_verify(self):
+        import hashlib
+        import tempfile
+        data = b"tvops-test-payload"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".apk") as f:
+            f.write(data)
+            p = f.name
+        try:
+            good = hashlib.sha256(data).hexdigest()
+            ok, _ = self.L.GenericLauncher._verify(p, good)
+            self.assertTrue(ok)
+            bad, msg = self.L.GenericLauncher._verify(p, "0" * 64)
+            self.assertFalse(bad)
+            self.assertIn("不匹配", msg)
+            ok2, _ = self.L.GenericLauncher._verify(p, None)
+            self.assertTrue(ok2, "未给 sha256 时应放行但告警")
+        finally:
+            import os
+            os.remove(p)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
