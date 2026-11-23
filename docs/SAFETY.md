@@ -87,6 +87,31 @@ dumpsys package | User 0:    →  installed=true
 > 补充：Android 6 **没有** `pm install-existing`（实测 `unknown command`）。
 > 需要还原只能用上面的两步法。
 
+## 4.5 动手前：确认救援通道
+
+清理最怕的不是卸错包，是**卸完之后连不上**。
+
+ADB 一旦被关掉或端口不再监听，你就失去唯一的远程救援手段，只剩恢复出厂一条路。
+
+所以每次 `apply` 之前先跑：
+
+```bash
+tvops doctor --ensure-adb
+```
+
+它检查三项并尽量写回：
+
+| 项 | 期望值 | 作用 |
+|---|---|---|
+| `settings get global adb_enabled` | `1` | ADB 总开关 |
+| `persist.adb.tcp.port` | `5555` | 网络 ADB 端口，重启后保留 |
+| `ro.adb.secure` | `1`（正常） | `0` 表示免授权，不安全 |
+
+**写不进去怎么办**：普通电视通常会拒绝 `settings put`。这时不要硬上，
+先手动在开发者选项里确认「USB 调试」开着，再开始清理；否则中途出问题无法救援。
+
+> 完整开启方法（含入口被厂商隐藏时的 9 种路径）见 [`ADB-ENABLE.md`](ADB-ENABLE.md)。
+
 ## 5. 健康门禁
 
 `apply` 每批执行后立即跑 `verify`，硬指标不过就回滚该批：

@@ -9,7 +9,7 @@ import socket
 import sys
 from typing import List, Optional
 
-from . import __version__, dns, guard, netblock, plan as plan_mod, recon, restore, verify
+from . import __version__, adbguide, dns, guard, netblock, plan as plan_mod, recon, restore, verify
 from .adb import Adb, AdbError
 from .apply import apply as apply_plan
 from .risk import Classifier
@@ -369,6 +369,34 @@ def cmd_doctor(args) -> int:
         return 1
     prof = recon.probe(client)
     print(f"目标: {prof.brand} {prof.model} / Android {prof.android}")
+
+    if args.ensure_adb:
+        print("\n=== 救援通道检查 ===")
+        client.serial = devs[0]
+        r = adbguide.ensure_rescue(client)
+        for k, v in r["before"].items():
+            print(f"  {k:24} = {v or '(空)'}")
+        if r["actions"]:
+            print("  写入: " + ", ".join(r["actions"]))
+            for k, v in r["after"].items():
+                print(f"  {k:24} = {v or '(空)'}")
+        else:
+            print("  ✅ 已是常开状态")
+        if not r["ok"]:
+            print("  ⚠️ 未能确保 ADB 常开：清理中途出问题会无法远程救援，建议先手动确认")
+    return 0
+
+
+def cmd_adb_guide(args) -> int:
+    brand, model = args.brand or "", args.model or ""
+    if not brand:
+        try:
+            client = _adb(args)
+            prof = recon.probe(client)
+            brand, model = prof.brand, prof.model
+        except AdbError:
+            pass
+    print(adbguide.render(brand, model))
     return 0
 
 
@@ -460,7 +488,14 @@ def build_parser() -> argparse.ArgumentParser:
     px.set_defaults(func=cmd_proxy)
 
     dr = sub.add_parser("doctor", help="环境与连接自检")
+    dr.add_argument("--ensure-adb", action="store_true",
+                    help="检查并恢复 ADB 常开（救援通道），清理前建议先跑")
     dr.set_defaults(func=cmd_doctor)
+
+    ag = sub.add_parser("adb-guide", help="ADB 开启指南（含入口被隐藏时的 9 种路径）")
+    ag.add_argument("--brand", help="品牌：xiaomi/tcl/sony/letv/hisense")
+    ag.add_argument("--model", help="型号，仅用于显示")
+    ag.set_defaults(func=cmd_adb_guide)
 
     return p
 

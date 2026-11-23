@@ -115,6 +115,7 @@ tvops proxy revert                             # 用完立刻清（否则电视�
 | **广告链路取证** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
 | **DNS / 网关方案生成** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
 | **本机代理拦截 / 流量取证** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
+| **ADB 开启引导 / 救援通道** | ❌ | ⚠️ 仅文档 | ❌ | ❌ | **✅ ★** |
 | 配置漂移检测 | ⚠️ check.py | ❌ | ❌ | ❌ | ✅ |
 | 中文机型知识库 | ✅ | ✅ | ⚠️ | ❌ | ✅ |
 | 零依赖 CLI | ❌ | ✅ sh | ❌ | ❌ | ✅ 纯标准库 |
@@ -139,6 +140,9 @@ tvops proxy revert                             # 用完立刻清（否则电视�
 python -m tvops discover
 python -m tvops connect 192.168.1.20
 python -m tvops probe
+
+# ★ 先确保救援通道：ADB 一旦被关就再也连不上
+python -m tvops doctor --ensure-adb
 
 # 2. 扫描并生成计划（不会改动电视）
 python -m tvops scan
@@ -185,6 +189,7 @@ tvops/
 │   ├── FEATURE-MATRIX.md   # 与 7 个同类项目的逐项对比
 │   ├── SAFETY.md           # 安全模型、禁卸清单、防变砖
 │   ├── ONBOARDING.md       # 从零到验收：上手 + 三层验收 + 一键撤销
+│   ├── ADB-ENABLE.md       # ADB 开启指南（含入口被隐藏时的 9 种路径）
 │   ├── VERIFICATION.md     # 验证范围：哪些真机测过、哪些没有
 │   ├── ROADMAP.md          # 路线图
 │   └── knowledge/
@@ -205,7 +210,8 @@ tvops/
 │   ├── restore.py          # 快照与两步还原
 │   ├── guard.py            # 漂移检测 / 自愈
 │   ├── dns.py              # 阻断方案导出
-│   └── netblock.py         # 本机 HTTP 代理：拦截 / 取证
+│   ├── netblock.py         # 本机 HTTP 代理：拦截 / 取证
+│   └── adbguide.py         # ADB 开启指南与救援通道
 ├── profiles/
 │   ├── letv-f55.json
 │   ├── xiaomi-mitv4a.json
@@ -264,5 +270,8 @@ MIT。设计与包清单参考并致谢：
 - [simbasjungles/free-my-tv](https://github.com/simbasjungles/free-my-tv) — Watchdog 崩溃熔断思路、
   回滚后复验、PROTECTED 保护列表分类、快照双写电视侧。MIT 许可，详见
   [`docs/knowledge/free-my-tv-notes.md`](docs/knowledge/free-my-tv-notes.md)
+- [BuddhaYi/android-tv-developer-enabler](https://github.com/BuddhaYi/android-tv-developer-enabler) —
+  开发者选项入口被隐藏时的 9 种导航路径（MIT）
+- [code-ant/z7x-adb](https://github.com/code-ant/z7x-adb) — 通过系统属性开启网络 ADB 的思路（MIT）
 
 本仓库不含任何厂商固件或 APK，仅使用电视自身开放的调试接口。

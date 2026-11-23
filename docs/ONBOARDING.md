@@ -40,6 +40,16 @@ python -m tvops discover
 
 **验收点**：电视弹出「允许 USB 调试？」，勾选「始终允许」并确定。
 
+> **找不到「开发者选项」？** 90% 的人卡在这一步。见 [`ADB-ENABLE.md`](ADB-ENABLE.md)：
+> 含 9 种绕过隐藏入口的路径、极米等特殊机型的专用方案。
+> 也可以直接跑 `tvops adb-guide --brand <品牌>`。
+
+**连上后立刻做**（否则清理中途出问题无法救援）：
+
+```bash
+tvops doctor --ensure-adb
+```
+
 ---
 
 ## 第 2 步：连接并读取指纹
