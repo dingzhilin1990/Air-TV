@@ -191,6 +191,7 @@ tvops/
 │   ├── ONBOARDING.md       # 从零到验收：上手 + 三层验收 + 一键撤销
 │   ├── ADB-ENABLE.md       # ADB 开启指南（含入口被隐藏时的 9 种路径）
 │   ├── VERIFICATION.md     # 验证范围：哪些真机测过、哪些没有
+│   ├── REFACTOR-PLAN.md    # 架构重构 v2：适配器层 / 工作流 / 模块划分
 │   ├── ROADMAP.md          # 路线图
 │   └── knowledge/
 │       ├── push-back.md        # 静默回推对抗（乐视实战）
