@@ -30,6 +30,17 @@ FORBIDDEN_EXACT: Dict[str, str] = {
     "com.android.shell": "shell 本体",
     "com.google.android.gms": "GMS 核心，缺了全线崩",
     "com.google.android.gsf": "GMS 框架",
+    "com.google.android.permissioncontroller": "权限控制器，缺失后应用无法授权甚至起不来",
+    "com.android.permissioncontroller": "权限控制器（AOSP 版），同上",
+    "com.android.ext.services": "Android 扩展服务，缺失可能起不来",
+    "com.android.ext.shared": "Android 扩展共享库，缺失可能起不来",
+    "android.ext.services": "Android 扩展服务（裸名），缺失可能起不来",
+    "android.ext.shared": "Android 扩展共享库（裸名），缺失可能起不来",
+    "com.android.phone": "电话/通信栈，部分电视系统启动依赖",
+    "android": "Android 框架本体",
+    # 工厂/测试包：启动即翻转工厂模式标志，shell 无法撤销（CleanYourTV #884 同类事故）
+    "com.cvte.tv.hkcfac": "CVTE 工厂测试包，启动会翻转工厂模式标志，shell 无法撤销",
+    "mediatek.factorymenu.ui": "MTK 工厂菜单，同上",
     # 乐视 EUI（实测会卡开机）
     "com.stv.commonservice": "卸载后卡开机动画（boot_completed 空超 6 分钟）",
     "com.stv.appdaemon": "应用守护，卸载有卡开机风险",
@@ -49,11 +60,15 @@ FORBIDDEN_EXACT: Dict[str, str] = {
     "com.android.tv.settings": "电视设置",
 }
 
-FORBIDDEN_PREFIX = (
-    "com.android.providers.",
-    "com.android.server.",
-    "android.",
-)
+FORBIDDEN_PREFIX_REASON: Dict[str, str] = {
+    "com.android.providers.": "系统 Provider",
+    "com.android.server.": "系统服务实现",
+    "com.google.android.overlay.modules.": "RRO 覆盖模块，缺失可能导致系统 UI 起不来",
+    "android.": "Android 框架本体",
+    "android.ext.": "Android 扩展服务",
+    "com.cvte.tv.launcher.": "CVTE 板卡原厂桌面，禁用后可能无 Home（沿用 CleanYourTV 规则）",
+}
+FORBIDDEN_PREFIX = tuple(FORBIDDEN_PREFIX_REASON)
 
 # 系统包前缀：默认 red，不轻易动
 SYSTEM_PREFIX = (
@@ -82,6 +97,7 @@ YELLOW_HINTS = (
 # 明确不能碰的词（即使命中 green 关键词也要降级）
 NEGATIVE_HINTS = (
     "systemui", "settings", "launcher", "home", "core", "framework",
+    "firmware",      # 固件升级：默认保留（CleanYourTV 的规则）
 )
 
 
@@ -99,9 +115,9 @@ class Classifier:
             return FORBIDDEN, FORBIDDEN_EXACT[name], "forbidden"
         if name in self.keep:
             return FORBIDDEN, "profile 标记为必须保留", "profile.keep"
-        for pref in FORBIDDEN_PREFIX:
+        for pref, why in FORBIDDEN_PREFIX_REASON.items():
             if name.startswith(pref):
-                return FORBIDDEN, f"系统 Provider/框架（{pref}）", "forbidden"
+                return FORBIDDEN, f"{why}（{pref}）", "forbidden"
 
         if name in self.danger:
             return RED, "profile 标记为有风险，需逐项确认", "profile.danger"

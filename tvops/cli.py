@@ -9,7 +9,8 @@ import socket
 import sys
 from typing import List, Optional
 
-from . import __version__, adbguide, dns, guard, netblock, plan as plan_mod, recon, restore, verify
+from . import (__version__, adbguide, dns, guard, handover, netblock,
+               plan as plan_mod, recon, restore, sigcheck, verify)
 from .workflows import reskin as reskin_wf
 from .adb import Adb, AdbError
 from .apply import apply as apply_plan
@@ -221,11 +222,14 @@ def cmd_apply(args) -> int:
     if not args.yes:
         print("未加 --yes，仅预览。确认后重跑并加 --yes。")
         return 0
+    action = getattr(args, "action", "disable")
+    print(f"动作：{'禁用（可 pm enable 秒回滚）' if action == 'disable' else '卸载（不可逆性更高）'}")
     result = apply_plan(
         client, built, yes=True,
         health_check=not args.no_health,
         launcher=built.device.get("launcher", ""),
         out_dir=STATE_DIR,
+        action=action,
     )
     print(f"\n完成：成功 {result.total_ok()} 个"
           f"{'，已中止（' + result.abort_reason + '）' if result.aborted else ''}")
@@ -394,8 +398,45 @@ def cmd_reskin(args) -> int:
         return 0
     client = _adb(args)
     r = reskin_wf.run(
-        client, args.launcher, args.variant or "", args.dry_run, args.apk or "")
+        client, args.launcher, args.variant or "", args.dry_run, args.apk or "",
+        reboot_verify=getattr(args, "reboot_verify", False), state_dir=STATE_DIR)
     return 0 if r.get("ok") else 3
+
+
+def cmd_sig(args) -> int:
+    client = _adb(args)
+    r = sigcheck.verify_or_record(client, args.package, STATE_DIR,
+                                  expected=args.expect or "")
+    mark = {"ok": "✅", "new": "📌", "changed": "⛔", "unknown": "⚠️ "}.get(r["status"], "·")
+    print(f"{mark} {r['package']}")
+    print(f"   指纹: {r['fingerprint'] or '(读不到)'}")
+    if r["expected"]:
+        print(f"   期望: {r['expected']}")
+    print(f"   {r['message']}")
+    return 0 if r["status"] in ("ok", "new") else 3
+
+
+def cmd_handover(args) -> int:
+    client = _adb(args)
+    checks = handover.residue(client)
+    print("收尾检查")
+    print("-" * 72)
+    for c in checks:
+        print(f"  {'✅' if c.passed else ('❌' if c.hard else '⚠️ ')} "
+              f"{c.name:<12} {c.detail}")
+        if not c.passed and c.fix:
+            print(f"      修复: {c.fix}")
+
+    if args.close_adb:
+        print()
+        r = handover.close_adb(client, yes=args.yes, keep_network=args.keep_network)
+        return 0 if r.get("ok") else 3
+
+    if any(c.hard and not c.passed for c in checks):
+        print("\n⚠️ 有遗留未清，先清掉再考虑关 ADB（顺序反了可能再也连不上）。")
+        return 3
+    print("\n✅ 没有遗留。收工前可加 --close-adb 关掉 ADB 通道。")
+    return 0
 
 
 def cmd_adb_guide(args) -> int:
@@ -456,6 +497,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--plan", required=True)
     ap.add_argument("--yes", action="store_true", help="确认执行")
     ap.add_argument("--no-health", action="store_true", help="跳过批间健康检查（不建议）")
+    ap.add_argument("--action", choices=["disable", "uninstall"], default="disable",
+                    help="disable=禁用（默认，pm enable 可秒回滚）；uninstall=卸载（更彻底但更难还原）")
     ap.set_defaults(func=cmd_apply)
 
     v = sub.add_parser("verify", help="健康检查")
@@ -509,7 +552,22 @@ def build_parser() -> argparse.ArgumentParser:
     rk.add_argument("--variant", default="", help="standard / guard / lite")
     rk.add_argument("--apk", help="本地 APK 路径（跳过下载）")
     rk.add_argument("--dry-run", action="store_true", help="只显示将执行的步骤")
+    rk.add_argument("--reboot-verify", action="store_true",
+                    help="装完重启一次，确认 Home 和 ADB 都回来（CVTE 板卡必加）")
     rk.set_defaults(func=cmd_reskin)
+
+    sg = sub.add_parser("sig", help="签名指纹：核对/锁定 APK 来源")
+    sg.add_argument("--package", required=True, help="包名")
+    sg.add_argument("--expect", help="期望指纹（与上游公布值对比）")
+    sg.set_defaults(func=cmd_sig)
+
+    ho = sub.add_parser("handover", help="收尾：检查遗留，必要时关闭 ADB")
+    ho.add_argument("--close-adb", action="store_true",
+                    help="关闭 ADB（之后本机将无法再远程操作这台电视）")
+    ho.add_argument("--keep-network", action="store_true",
+                    help="保留 persist.adb.tcp.port 设置")
+    ho.add_argument("--yes", action="store_true", help="确认执行")
+    ho.set_defaults(func=cmd_handover)
 
     ag = sub.add_parser("adb-guide", help="ADB 开启指南（含入口被隐藏时的 9 种路径）")
     ag.add_argument("--brand", help="品牌：xiaomi/tcl/sony/letv/hisense")

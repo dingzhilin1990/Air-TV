@@ -1,20 +1,39 @@
 """快照与还原。
 
-还原必须两步（见 docs/SAFETY.md 第 4 节）：
-    ① pm install -r --user 0 <系统APK>   装回
-    ② pm uninstall <pkg>                 删掉刚生成的 /data/app 副本
-少了第 ② 步，副本缺 oat/lib，会崩溃循环。
+两种还原路径，按包的当前状态自动选：
+
+A. 包还在、只是被禁用（disable 模式，默认）
+       pm enable <pkg>              ← 一步到位，无副本、无风险
+
+B. 包已被卸载（uninstall 模式）
+       pm install -r --user 0 <系统APK>   装回
+       pm uninstall <pkg>                 删掉刚生成的 /data/app 副本
+   少了第 ② 步，副本缺 oat/lib，会崩溃循环。
+
+注意：包被 disable 后 `pm path` 仍然有输出，所以**不能**用
+「路径存在」判断「已还原」——必须单独查禁用列表。
 """
 from __future__ import annotations
 
 import datetime
 import json
 import os
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set
 
 from . import recon
 from .adb import Adb
 from .model import DeviceProfile, PackageEntry
+
+
+def disabled_packages(adb: Adb) -> Set[str]:
+    """当前被禁用的包集合。`pm list packages -d` 从 Android 4.4 起可用。"""
+    out = adb.shell("pm list packages -d", 60)
+    result: Set[str] = set()
+    for line in out.splitlines():
+        line = line.strip()
+        if line.startswith("package:"):
+            result.add(line.split(":", 1)[1].strip())
+    return result
 
 
 def _dir(out_dir: str) -> str:
@@ -84,7 +103,8 @@ def load(path: str) -> Dict:
         return json.load(f)
 
 
-def preview(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None) -> List[Dict]:
+def preview(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None,
+            disabled: Optional[Set[str]] = None) -> List[Dict]:
     """恢复前预览：只看不动。
 
     借鉴 MarcoTV 的"恢复前预览 + 恢复前备份原配置"——
@@ -96,13 +116,18 @@ def preview(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None) -> List[
     if only:
         wanted = set(only)
         targets = [t for t in targets if t["name"] in wanted]
+    if disabled is None:
+        disabled = disabled_packages(adb)
 
     for item in targets:
         pkg = item["name"]
         now = adb.package_path(pkg)
+        is_disabled = pkg in disabled
         snap_installed = bool(item.get("installed"))
         if not snap_installed and not now:
             action = "还原（恢复为已安装）"
+        elif not snap_installed and is_disabled:
+            action = "启用（pm enable，一步）"
         elif not snap_installed and now:
             action = "跳过（已是安装状态）"
         elif snap_installed and not now:
@@ -112,7 +137,7 @@ def preview(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None) -> List[
         rows.append({
             "package": pkg,
             "snapshot": "已安装" if snap_installed else "已卸载",
-            "current": "已安装" if now else "未安装",
+            "current": ("已禁用" if is_disabled else ("已安装" if now else "未安装")),
             "action": action,
             "path": now,
         })
@@ -121,17 +146,35 @@ def preview(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None) -> List[
 
 def restore(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None,
             dry_run: bool = False, logger=print) -> Dict[str, str]:
-    """按快照还原。返回 {包名: 结果}。"""
+    """按快照还原。返回 {包名: 结果}。
+
+    disable 模式的包走 `pm enable`；uninstall 模式的包走两步装回。
+    """
     results: Dict[str, str] = {}
     targets = snapshot.get("packages", [])
     if only:
         wanted = set(only)
         targets = [t for t in targets if t["name"] in wanted]
 
+    disabled = disabled_packages(adb)
+
     for item in targets:
         pkg = item["name"]
-        # 当前还装着就不用还原
         now = adb.package_path(pkg)
+
+        # A. 只是被禁用：一步启用，不碰 APK
+        if now and pkg in disabled:
+            if dry_run:
+                results[pkg] = "[dry-run] 将执行 pm enable，无副本风险"
+                logger(f"  📋 {pkg}: {results[pkg]}")
+                continue
+            out = adb.shell(f"pm enable {pkg}", 45)
+            still = pkg in disabled_packages(adb)
+            results[pkg] = "已启用" if not still else f"启用失败: {out.splitlines()[0][:60]}"
+            logger(f"  {'✅' if not still else '❌'} {pkg}: {results[pkg]}")
+            continue
+
+        # B. 当前还装着就不用还原
         if now:
             results[pkg] = "已安装，跳过"
             continue

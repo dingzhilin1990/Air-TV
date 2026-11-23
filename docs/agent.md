@@ -14,19 +14,28 @@
 
 ## 硬性约束（违反即停止）
 
-1. ⛔ 绝不执行 `pm uninstall --user 0` 于 `forbidden` 名单中的包（`tvops scan` 会标出）。
+0. ⛔ **默认 `disable`，不要 `uninstall`。** 用 `pm disable-user --user 0`，还原是 `pm enable`。
+   `pm uninstall` 只在禁用无效时用，且必须先说明代价：要装回 APK、会产生 `/data/app` 副本、
+   副本缺 `oat/lib` 会崩溃循环。**这是乐视事故的直接原因。**
+1. ⛔ 绝不启动工厂/测试包（`com.cvte.tv.hkcfac`、`mediatek.factorymenu.ui`），
+   连"打开看看"都不行——它会翻转 shell 无法撤销的工厂标志。
+2. ⛔ 原桌面只在新桌面被 `mFocusedApp` 确认接管之后才允许处理；CVTE 板卡必须 `--reboot-verify`；
+   Google TV 上先查 `setupwraith` 是否持有已保存的 Wi-Fi（否则禁用即断网断 ADB）。
+3. ⛔ 收尾前必须跑 `tvops handover`：代理没清就**不能**关 ADB（顺序反了就再也连不上）。
+4. ⛔ 绝不执行任何动作于 `forbidden` 名单中的包（`tvops scan` 会标出）。
    典型：`com.stv.commonservice`、`com.stv.appdaemon`、`com.stv.systemupgrade`、
-   `com.stv.deskplatform`、`com.android.systemui`。
-2. ⛔ 绝不跳过 `verify`。每批变更后必须检查 `sys.boot_completed == 1`。
-3. ⛔ 绝不用 `pm install -r` 单独还原。还原必须两步：
-   `pm install -r --user 0 <系统APK>` → `pm uninstall <pkg>`。
-4. ⛔ 用户没明确同意前，只做只读操作（`discover` / `probe` / `scan` / `plan` / `verify`）。
-5. ⛔ 不 root、不刷机、不改 `/system`、不改固件。
-6. ⛔ 未经用户明确确认，不重启、不待机、不卸载旧版、不清空配置、不停用原厂桌面。
-7. ⛔ 签名不匹配（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）时不要自动卸载重装，
+   `com.stv.deskplatform`、`com.android.systemui`、`com.android.permissioncontroller`、
+   `android.ext.services`、`com.google.android.overlay.modules.*`。
+5. ⛔ 绝不跳过 `verify`。每批变更后必须检查 `sys.boot_completed == 1`。
+6. ⛔ 绝不用 `pm install -r` 单独还原。卸载模式的还原必须两步：
+   `pm install -r --user 0 <系统APK>` → `pm uninstall <pkg>`（删副本）。
+7. ⛔ 用户没明确同意前，只做只读操作（`discover` / `probe` / `scan` / `plan` / `verify`）。
+8. ⛔ 不 root、不刷机、不改 `/system`、不改固件。
+9. ⛔ 未经用户明确确认，不重启、不待机、不卸载旧版、不清空配置、不停用原厂桌面。
+10. ⛔ 签名不匹配（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）或**签名指纹变了**时不要自动卸载重装，
    先找原签名密钥；直接卸载会丢失设置和授权。
-8. ⛔ **没有实测过的项目不要写成"通过"**。写"未验证"，并说明卡在哪。
-9. ✅ 每步执行完把**命令的原始输出**贴给用户，不要只给结论。
+11. ⛔ **没有实测过的项目不要写成"通过"**。写"未验证"，并说明卡在哪。
+12. ✅ 每步执行完把**命令的原始输出**贴给用户，不要只给结论。
 
 ## 标准流程
 
@@ -53,6 +62,11 @@ python -m tvops apply --plan .tvops/plan-<机型>.json --yes
 # 6. 验证 + 留快照
 python -m tvops verify
 python -m tvops snapshot create --profile profiles/<机型>.json
+
+# 7. 收尾：先确认没有遗留，再决定是否关 ADB
+python -m tvops handover
+# 用户在电视旁、且明确同意后再执行：
+python -m tvops handover --close-adb --yes
 ```
 
 ## 没有匹配的 profile 怎么办

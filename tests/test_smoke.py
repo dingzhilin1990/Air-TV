@@ -199,5 +199,159 @@ class TestLaunchers(unittest.TestCase):
             os.remove(p)
 
 
+class FakeAdb:
+    """只回答 shell 的假设备，用于离线测试纯逻辑路径。"""
+
+    def __init__(self, answers):
+        self.answers = answers
+        self.calls = []
+
+    def shell(self, cmd, timeout=30):
+        self.calls.append(cmd)
+        for key, value in self.answers.items():
+            if key in cmd:
+                return value
+        return ""
+
+
+class TestDisableSemantics(unittest.TestCase):
+    """默认动作必须是 disable：可 pm enable 秒回滚，不产生 /data/app 副本。"""
+
+    def test_parse_ok(self):
+        from tvops.apply import parse_disable_result
+        self.assertEqual(
+            parse_disable_result("Package com.stv.bootadmanager new state: disabled-user"),
+            "ok")
+
+    def test_parse_skip(self):
+        from tvops.apply import parse_disable_result
+        self.assertEqual(parse_disable_result("Failure [not installed for 0]"), "skip")
+        self.assertEqual(parse_disable_result("Unknown package: com.x"), "skip")
+
+    def test_parse_fail(self):
+        from tvops.apply import parse_disable_result
+        self.assertEqual(
+            parse_disable_result("Error: java.lang.SecurityException: Cannot disable"), "fail")
+
+    def test_default_action_is_disable(self):
+        import inspect
+        from tvops.apply import apply as apply_fn
+        self.assertEqual(inspect.signature(apply_fn).parameters["action"].default, "disable")
+
+    def test_apply_refuses_forbidden_even_if_plan_is_corrupt(self):
+        """纵深防御：计划文件被改坏也不能碰硬禁包。"""
+        from tvops import apply as apply_mod
+        plan = Plan(profile="t", dry_run=False,
+                    steps=[Step("disable_user0", ["com.android.systemui"], 1, False)])
+        exe = FakeAdb({})
+        res = apply_mod.apply(exe, plan, yes=True, health_check=False, out_dir="/tmp/tvops-t")
+        self.assertIn("com.android.systemui", res.batches[0].failed)
+        self.assertEqual(exe.calls, [], "硬禁包不应产生任何 pm 调用")
+
+
+class TestSignaturePin(unittest.TestCase):
+    def test_parse_fingerprint(self):
+        from tvops import sigcheck
+        text = "    signatures=PackageSignatures{91bd6a5 [A1B2C3D4]}\n"
+        self.assertEqual(sigcheck.parse_fingerprint(text), "a1b2c3d4")
+
+    def test_parse_fingerprint_absent(self):
+        from tvops import sigcheck
+        self.assertEqual(sigcheck.parse_fingerprint("no such field"), "")
+
+    def test_verdict_matrix(self):
+        from tvops import sigcheck
+        self.assertEqual(sigcheck.verdict(None, "", "")[0], "unknown")
+        self.assertEqual(sigcheck.verdict(None, "", "aa")[0], "new")
+        self.assertEqual(sigcheck.verdict("aa", "", "aa")[0], "ok")
+        self.assertEqual(sigcheck.verdict("aa", "", "bb")[0], "changed")
+        self.assertEqual(sigcheck.verdict("aa", "bb", "bb")[0], "ok", "--expect 优先于本地记录")
+
+    def test_record_then_verify(self):
+        import tempfile
+        from tvops import sigcheck
+        adb = FakeAdb({"dumpsys package com.app.orchard.tv":
+                       "signatures=PackageSignatures{aaa [DEADBEEF]}"})
+        with tempfile.TemporaryDirectory() as d:
+            first = sigcheck.verify_or_record(adb, "com.app.orchard.tv", d)
+            self.assertEqual(first["status"], "new")
+            second = sigcheck.verify_or_record(adb, "com.app.orchard.tv", d)
+            self.assertEqual(second["status"], "ok")
+
+    def test_detects_upstream_resign(self):
+        """上游换密钥后重新签名 —— sha256 变了也看不出来，指纹能。"""
+        import tempfile
+        from tvops import sigcheck
+        with tempfile.TemporaryDirectory() as d:
+            sigcheck.verify_or_record(
+                FakeAdb({"dumpsys": "signatures=PackageSignatures{a [1111]"}), "p", d)
+            r = sigcheck.verify_or_record(
+                FakeAdb({"dumpsys": "signatures=PackageSignatures{b [2222]"}), "p", d)
+            self.assertEqual(r["status"], "changed")
+            self.assertIn("签名指纹变了", r["message"])
+
+
+class TestHandoverGuard(unittest.TestCase):
+    def test_proxy_residue_is_hard_fail(self):
+        from tvops import handover
+        adb = FakeAdb({"http_proxy": "192.168.0.101:8889"})
+        checks = handover.residue(adb)
+        proxy = [c for c in checks if "代理" in c.name][0]
+        self.assertFalse(proxy.passed)
+        self.assertTrue(proxy.hard)
+
+    def test_clean_proxy_passes(self):
+        from tvops import handover
+        adb = FakeAdb({"http_proxy": ":0", "persist.adb.tcp.port": "",
+                       "settings get global adb_enabled": "1"})
+        checks = handover.residue(adb)
+        self.assertTrue([c for c in checks if "代理" in c.name][0].passed)
+
+    def test_refuse_close_when_residue(self):
+        from tvops import handover
+        adb = FakeAdb({"http_proxy": "192.168.0.101:8889"})
+        r = handover.close_adb(adb, yes=True, logger=lambda *_: None)
+        self.assertFalse(r["ok"])
+        self.assertIn("代理", str(r["error"]))
+        self.assertNotIn("settings put global adb_enabled 0", adb.calls,
+                         "有遗留时不允许真的去关 ADB")
+
+    def test_dry_run_touches_nothing(self):
+        from tvops import handover
+        adb = FakeAdb({"http_proxy": "", "settings get global adb_enabled": "1"})
+        r = handover.close_adb(adb, yes=False, logger=lambda *_: None)
+        self.assertTrue(r["ok"])
+        self.assertTrue(r["dry_run"])
+        self.assertFalse(any("put" in c for c in adb.calls))
+
+
+class TestCleanYourTVRules(unittest.TestCase):
+    """吸收自 CleanYourTV 的硬禁清单与板卡规则。"""
+
+    def setUp(self):
+        self.c = Classifier({})
+
+    def test_permission_controller_forbidden(self):
+        for pkg in ["com.google.android.permissioncontroller",
+                    "com.android.permissioncontroller",
+                    "android.ext.services", "android.ext.shared"]:
+            self.assertEqual(self.c.classify(pkg)[0], FORBIDDEN, pkg)
+
+    def test_factory_packages_forbidden(self):
+        for pkg in ["com.cvte.tv.hkcfac", "mediatek.factorymenu.ui"]:
+            self.assertEqual(self.c.classify(pkg)[0], FORBIDDEN, pkg)
+
+    def test_cvte_stock_launcher_forbidden(self):
+        self.assertEqual(self.c.classify("com.cvte.tv.launcher.home")[0], FORBIDDEN)
+
+    def test_overlay_modules_forbidden(self):
+        self.assertEqual(
+            self.c.classify("com.google.android.overlay.modules.permissioncontroller")[0],
+            FORBIDDEN)
+
+    def test_firmware_update_is_red(self):
+        self.assertEqual(self.c.classify("com.vendor.firmwareupdate")[0], RED)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

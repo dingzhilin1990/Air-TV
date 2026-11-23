@@ -45,12 +45,15 @@
 
 ## 2. 离线验证（不需要设备）
 
-`tests/test_smoke.py`，17 项，全部通过：
+`tests/test_smoke.py`，**43 项**，全部通过：
 
 | 模块 | 覆盖点 |
 |---|---|
-| `risk` | 禁卸硬编码、Provider 前缀、关键词分级、profile 覆盖、allowed 矩阵 |
+| `risk` | 禁卸硬编码、Provider 前缀、关键词分级、profile 覆盖、allowed 矩阵、工厂包禁令、CVTE 桌面、固件包判红 |
 | `plan` | 分批边界、禁卸排除、yellow/red 开关、序列化往返、渲染标记 |
+| `apply` | `pm disable-user` 输出解析（ok/skip/fail）、默认动作是 disable、计划被改坏也拒绝硬禁包 |
+| `sigcheck` | 指纹解析、四种裁决、记录后复验、上游换密钥被识别为 changed |
+| `handover` | 代理残留判为硬失败、有残留时拒绝关 ADB、dry-run 不写入 |
 | `dns` | AdGuard / hosts / router / json 四种格式、禁拦域名不生成规则 |
 | `model` | DeviceProfile slug、未知字段容错 |
 
@@ -64,6 +67,10 @@
 |---|---|
 | `profiles/generic-androidtv.json` | 只做了关键词推导，未在任何通用 Android TV 上跑过 |
 | TCL / 海信 / 创维 / 索尼 / 华为等品牌 | 无设备，无数据 |
+| **`apply --action disable`（新默认）** | 逻辑与解析已测，但**未在真机跑过**；乐视上 `disable-user` 是否被系统接受未知 |
+| **`sigcheck` 在真机的指纹格式** | 只按 `PackageSignatures{[hash]}` 解析，不同 ROM 排版可能有差异 |
+| **`handover --close-adb`** | 未真机执行（关掉就无法远程复核，需要人在电视旁） |
+| **CVTE 板卡的 `--reboot-verify`** | 无 CVTE 设备 |
 | `apply --batch` 的自动回滚分支 | 代码写了，**从未触发过**（没遇到健康检查失败） |
 | `guard --heal` | 未在真机执行 |
 | `proxy` 在非乐视设备上的表现 | 未知 |
@@ -81,6 +88,7 @@
 | `/fastplay` 缓存无法清除 | ❌ 权限 | root 属主，shell 不可读不可删 |
 | 桌面内容推荐无法消除 | ❌ 设计限制 | 走业务主接口，拦了白屏 |
 | `apply` 端到端未验证 | ⏳ 待补 | 需要在有设备时完整跑一轮 |
+| 广告"彻底消除"不可达 | ⚠️ 事实边界 | 只有"客户端不请求"（如 SmartTube）才彻底；我们做的是网络层+界面层，见 `knowledge/smarttube-notes.md` 第 2 节 |
 
 ---
 

@@ -2,12 +2,15 @@
 
 > 本文件里的每一条，都来自真实事故，不是理论推演。
 
-## 1. 三条铁律
+## 1. 四条铁律
 
-1. **不删系统文件。** 只用 `pm uninstall --user 0`、`pm disable-user`、`settings put`。
-   系统分区只读、APK 从未被删除，任何操作都能还原。
-2. **不碰守护类系统服务。** 详见第 3 节禁卸清单。这类包名字平平无奇，卸了直接卡开机。
-3. **每批变更后必须过健康门禁。** 不过就回滚该批，绝不带着半死状态继续下一步。
+1. **优先禁用，不要卸载。** 默认动作是 `pm disable-user --user 0`，还原只需 `pm enable`。
+   `pm uninstall` 只在"禁用无效"时才用，且要明白它的代价（第 4 节）。
+   —— 这条来自乐视事故：我们当时用 uninstall，才需要装回、才产生 `/data/app` 副本、才崩溃循环。
+2. **不删系统文件。** 只用 `pm disable-user`、`pm uninstall --user 0`、`settings put`。
+   系统分区只读、APK 从未被删除。
+3. **不碰守护类系统服务。** 详见第 3 节禁卸清单。这类包名字平平无奇，卸了直接卡开机。
+4. **每批变更后必须过健康门禁。** 不过就回滚该批，绝不带着半死状态继续下一步。
 
 ## 2. 三色风险分级
 
@@ -33,6 +36,45 @@ com.android.providers.*         系统 Provider
 com.google.android.gms          有 GMS 的机型，卸了全线崩
 ```
 
+**补齐版（吸收自 CleanYourTV 的 #884 事故清单）**——缺这些，Android 可能根本起不来：
+
+```
+android                             框架本体
+android.ext.services / .shared      扩展服务（裸名）
+com.android.ext.services / .shared  扩展服务
+com.android.permissioncontroller    权限控制器
+com.google.android.permissioncontroller
+com.android.phone                   通信栈
+com.android.shell / .systemui / .settings / .tv.settings
+com.google.android.overlay.modules.* RRO 覆盖模块
+```
+
+> 为什么单独列出来：这些包的**名字都不像系统包**，关键词启发式会把它们判成 yellow，
+> 而它们恰恰属于"卸了起不来"那一类。所以必须硬编码，不能靠猜。
+
+### 🏭 工厂 / 测试包：连"点开看看"都不行
+
+```
+com.cvte.tv.hkcfac          CVTE 工厂测试
+mediatek.factorymenu.ui     MTK 工厂菜单
+```
+
+这两个包的危害不是"占内存"，而是**启动即翻转工厂模式标志**，
+之后 shell 层无法撤销，只能恢复出厂。所以：
+
+- 永不执行（连 `am start` 都不行）
+- 不看、不试、不"确认一下用途"
+
+### 🖥 CVTE 板卡的原厂桌面
+
+```
+com.cvte.tv.launcher.*      禁用后可能没有 Home
+```
+
+CVTE 板卡（任何 `com.cvte.*` 包存在即判定）上，原厂桌面**默认保留**。
+换桌面走 `cmd package set-home-activity`，然后**重启一次**确认 Home 和 ADB 都回来，
+再继续别的操作。`tvops reskin` 已内置这条：检测到 CVTE 时强制要求 `--reboot-verify`。
+
 ### 乐视 EUI（实战确认）
 
 | 包 | 后果 |
@@ -54,7 +96,28 @@ com.mitv.codec.update   解码器更新
 com.mitv.cloudcontrol   云控
 ```
 
-## 4. 两步还原法（重要）
+## 4. 还原的两条路径（重要）
+
+### 路径 A：被禁用 → `pm enable`（默认，推荐）
+
+```bash
+pm disable-user --user 0 com.stv.bootadmanager   # 关掉
+pm enable com.stv.bootadmanager                  # 恢复
+```
+
+- 一步到位，不需要知道 APK 路径
+- 不产生 `/data/app` 副本，不会有 `oat/lib` 缺失导致的崩溃循环
+- **Android 6 也能用**（`install-existing` 在 Android 6 不存在，这条才是通用解）
+
+`tvops apply` 默认就走这条；`tvops restore` 会先查 `pm list packages -d`，
+发现包还在只是被禁用，就直接 `pm enable`，不会去重装 APK。
+
+> ⚠️ 陷阱：包被 disable 后 `pm path` **仍然有输出**。
+> 所以不能用"路径存在"判断"已还原"，否则会得到假成功的结论。
+
+### 路径 B：被卸载 → 两步装回（有代价）
+
+只有在"禁用不管用"时才走这里（例如包仍在后台被拉起、或必须让包彻底消失）。
 
 **错误做法**（我们踩过）：
 
@@ -174,6 +237,55 @@ python auto_revert_proxy.py    # 轮询 6 小时，连上即 revert
 ```
 
 **判断原则**：如果用户不能保证这台电脑一直开着，**不要用代理方案**。
+
+## 5.6 Home guard：什么时候才能动原桌面
+
+原桌面**不是"装好新桌面"就能禁用的**。判据只有一个：
+
+```bash
+dumpsys activity activities | grep mFocusedApp
+```
+
+输出必须是新桌面的组件（`<pkg>/<activity>`）。只看"安装成功"或"resolver 有记录"都不算。
+
+顺序（`tvops reskin` 已内置）：
+
+```
+记录原 Home → 装新桌面 → 核对签名 → set-home-activity
+→ 复核 mFocusedApp →（CVTE）重启一次再复核 → 这时才允许考虑禁用原桌面
+```
+
+两个必须知道的例外：
+
+**① Google TV 的 `setupwraith`**
+禁用前先查它有没有持有已保存的 Wi-Fi：
+
+```bash
+dumpsys wifi | grep cname=
+```
+
+如果 `cname=setupwraith` 出现，**禁用它 = 同时失去 Wi-Fi 和 ADB**，这台电视就再也连不上了。
+
+**② 遥控按键助手不要和换桌面同一轮做**
+CleanYourTV 有过这样的现场：换桌面 + 启用遥控按键助手一起做，重启后卡在开机动画且 ADB 消失。
+一轮只做一件事。
+
+## 5.7 收尾：先清残留，再关 ADB
+
+我们自己撞过两次：
+
+1. `http_proxy` 写进电视后忘了清 → 代理一停，电视直接断网
+2. ADB 一直开着 → 5555 明文端口留在局域网上
+
+顺序**绝对不能反**：
+
+```bash
+tvops handover                # 只读检查：代理、ADB 开关、网络端口、无线调试
+tvops handover --close-adb --yes
+```
+
+`handover` 在代理没清干净时会**拒绝**关 ADB，并给出修复命令。
+理由很直接：先关 ADB，你就没有远程手段去清代理了。
 
 ## 6. 事故复盘：乐视 F55 卡开机
 

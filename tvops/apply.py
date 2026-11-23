@@ -7,18 +7,22 @@ import os
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
-from . import recon, verify
+from . import recon, risk, verify
 from .adb import Adb
 from .model import Plan
 
 # 连续多少批健康检查失败后熔断（借鉴 Free My TV 的 Watchdog：不无限重试）
 MAX_CONSECUTIVE_FAIL = 2
 
+# 动作：disable（默认，可秒回滚）| uninstall（不可逆性更高，仅在 disable 无效时使用）
+ACTIONS = ("disable", "uninstall")
+
 
 @dataclass
 class BatchResult:
     batch: int
     packages: List[str]
+    action: str = "disable"
     ok: int = 0
     skipped: int = 0
     failed: List[str] = field(default_factory=list)
@@ -43,7 +47,8 @@ class ApplyResult:
             "abort_reason": self.abort_reason,
             "batches": [
                 {
-                    "batch": b.batch, "packages": b.packages, "ok": b.ok,
+                    "batch": b.batch, "packages": b.packages, "action": b.action,
+                    "ok": b.ok,
                     "skipped": b.skipped, "failed": b.failed,
                     "health_ok": b.health_ok, "health_score": b.health_score,
                     "rolled_back": b.rolled_back,
@@ -54,6 +59,46 @@ class ApplyResult:
 
     def total_ok(self) -> int:
         return sum(b.ok for b in self.batches)
+
+
+def _first_line(out: str) -> str:
+    return out.splitlines()[0].strip() if out.strip() else "(无输出)"
+
+
+def parse_disable_result(out: str) -> str:
+    """把 `pm disable-user` 的输出归类为 ok / skip / fail。
+
+    纯函数，便于离线测试。真实输出形如：
+        Package com.x.y new state: disabled-user
+    """
+    low = (out or "").lower()
+    if "new state: disabled" in low:
+        return "ok"
+    if "not installed" in low or "unknown package" in low:
+        return "skip"
+    return "fail"
+
+
+def _disable_user0(adb: Adb, pkg: str) -> tuple:
+    """禁用包。返回 (status, message)。
+
+    相比 uninstall：包体仍在 /system，`pm enable` 即可恢复，
+    不需要预知 APK 路径，也不会产生 /data/app 升级副本（乐视事故的根源）。
+    """
+    out = adb.shell(f"pm disable-user --user 0 {pkg}", 45)
+    status = parse_disable_result(out)
+    msg = _first_line(out)
+    low = out.lower()
+    if status == "fail" and ("securityexception" in low
+                             or "cannot disable" in low
+                             or "protected" in low):
+        msg += "（系统保护，需人工判断，或改用 --action uninstall）"
+    return status, msg
+
+
+def _enable_user0(adb: Adb, pkg: str) -> str:
+    """恢复被 disable 的包。这是 disable 模式能秒回滚的原因。"""
+    return _first_line(adb.shell(f"pm enable {pkg}", 45))
 
 
 def _uninstall_user0(adb: Adb, pkg: str) -> str:
@@ -74,11 +119,18 @@ def _install_back(adb: Adb, pkg: str) -> str:
     return "已还原" if ok1 else f"装回失败: {r1.splitlines()[0][:80]}"
 
 
+def _restore_one(adb: Adb, pkg: str, action: str) -> str:
+    return _enable_user0(adb, pkg) if action == "disable" else _install_back(adb, pkg)
+
+
 def apply(adb: Adb, plan: Plan, yes: bool = False,
           health_check: bool = True,
           launcher: str = "",
           logger: Callable[[str], None] = print,
-          out_dir: str = ".tvops") -> ApplyResult:
+          out_dir: str = ".tvops",
+          action: str = "disable") -> ApplyResult:
+    if action not in ACTIONS:
+        raise ValueError(f"未知 action: {action}，只支持 {ACTIONS}")
     result = ApplyResult(started_at=datetime.datetime.now().isoformat(timespec="seconds"))
     consecutive_fail = 0
 
@@ -89,19 +141,38 @@ def apply(adb: Adb, plan: Plan, yes: bool = False,
         return result
 
     for step in plan.steps:
-        batch = BatchResult(batch=step.batch, packages=list(step.packages))
-        logger(f"\n▶ 第 {step.batch} 批（{len(step.packages)} 个包）")
+        batch = BatchResult(batch=step.batch, packages=list(step.packages), action=action)
+        logger(f"\n▶ 第 {step.batch} 批（{len(step.packages)} 个包，"
+               f"{'禁用 disable-user' if action == 'disable' else '卸载 uninstall'}）")
         for pkg in step.packages:
-            out = _uninstall_user0(adb, pkg)
-            if "Success" in out:
-                batch.ok += 1
-                logger(f"  ✅ {pkg}")
-            elif "not installed" in out.lower():
-                batch.skipped += 1
-                logger(f"  ⏭️  {pkg}（已是卸载状态）")
-            else:
+            # 纵深防御：即使计划文件被改坏，也不碰硬禁清单
+            if pkg in risk.FORBIDDEN_EXACT or any(
+                    pkg.startswith(p) for p in risk.FORBIDDEN_PREFIX):
                 batch.failed.append(pkg)
-                logger(f"  ❌ {pkg} -> {out[:80]}")
+                logger(f"  ⛔ {pkg}（硬禁清单，拒绝执行）")
+                continue
+            if action == "disable":
+                status, out = _disable_user0(adb, pkg)
+                if status == "ok":
+                    batch.ok += 1
+                    logger(f"  ✅ {pkg}（已禁用）")
+                elif status == "skip":
+                    batch.skipped += 1
+                    logger(f"  ⏭️  {pkg}（不存在，可能已禁用/卸载）")
+                else:
+                    batch.failed.append(pkg)
+                    logger(f"  ❌ {pkg} -> {out[:80]}")
+            else:
+                out = _uninstall_user0(adb, pkg)
+                if "Success" in out:
+                    batch.ok += 1
+                    logger(f"  ✅ {pkg}")
+                elif "not installed" in out.lower():
+                    batch.skipped += 1
+                    logger(f"  ⏭️  {pkg}（已是卸载状态）")
+                else:
+                    batch.failed.append(pkg)
+                    logger(f"  ❌ {pkg} -> {out[:80]}")
 
         if health_check and step.gate:
             report = verify.run(adb, launcher)
@@ -111,7 +182,7 @@ def apply(adb: Adb, plan: Plan, yes: bool = False,
             if not report.ok:
                 logger("  ⚠️ 健康门禁未通过，回滚本批…")
                 for pkg in step.packages:
-                    logger(f"     ↩️ {pkg}: {_install_back(adb, pkg)}")
+                    logger(f"     ↩️ {pkg}: {_restore_one(adb, pkg, action)}")
                 batch.rolled_back = True
 
                 # ★ 回滚后复验（借鉴 Free My TV 的 Watchdog 思路：不能假设回滚一定成功）

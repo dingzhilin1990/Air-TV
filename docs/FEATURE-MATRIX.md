@@ -94,3 +94,41 @@
 | 桌面 | 自带 | 集成 Aerial / CleanYourTV |
 
 一句话：**CleanYourTV 是"清理工具"，TVOps 是"清理之后的运维系统"。**
+
+## 6. 默认动作之争：disable 还是 uninstall（2026-11-23 修订）
+
+这是本轮调研最重要的一次自我修正。
+
+| | `pm uninstall --user 0` | `pm disable-user --user 0` |
+|---|---|---|
+| 效果 | 对 user 0 卸载 | 包保留，标记禁用，不能启动 |
+| 还原 | 需要系统 APK + **两步**（装回→删副本） | `pm enable`，一步 |
+| 副作用 | 产生 `/data/app` 副本，缺 `oat/lib` 会崩溃循环 | 无副本 |
+| Android 6 | 可用，但还原麻烦 | 可用 |
+| 残留风险 | 装回后忘记删副本 = 崩溃循环 | 无 |
+
+**结论**：`disable` 严格优于 `uninstall`，除了一种情况——包在被禁用后仍被别的服务拉起
+（乐视的 `commonservice` 回推就是这种模式，但它回推的是"安装"，禁用状态会被覆盖，
+所以最终靠网络层而不是卸载解决）。
+
+TVOps 从 v0.1 起默认 `uninstall`，是照着 UAD / CleanYourTV 的清单习惯写的，
+但**没有照抄它们的执行方式**（CleanYourTV 恰恰是 `disable`）。这次已改为默认 `disable`：
+
+```bash
+tvops apply --plan p.json --yes                 # 默认 disable
+tvops apply --plan p.json --action uninstall    # 需要时才用
+```
+
+CleanYourTV 的原话：
+
+> **Disable, never uninstall.** `pm disable-user --user 0`, one package per shell call.
+
+## 7. 供应链与收尾：两个只有我们做的维度
+
+| 能力 | 说明 | 谁有 |
+|---|---|---|
+| 签名指纹钉定 | `dumpsys` 取 `PackageSignatures`，首次记录、之后比对；变了就停 | 仅 TVOps |
+| 残留检查 + 关 ADB | 代理/端口/无线调试一次性核查，代理没清就拒绝关 ADB | CleanYourTV（脚本级） |
+
+签名这一项来自 SmartTube 的公开事故：开发环境被感染、公钥泄露，用户只能重装。
+教训是 **sha256 证明不了"还是同一个人签的"**。

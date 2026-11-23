@@ -116,6 +116,10 @@ tvops proxy revert                             # 用完立刻清（否则电视�
 | **DNS / 网关方案生成** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
 | **本机代理拦截 / 流量取证** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
 | **ADB 开启引导 / 救援通道** | ❌ | ⚠️ 仅文档 | ❌ | ❌ | **✅ ★** |
+| **默认 disable（`pm enable` 秒回滚）** | ✅ | ❌ | ⚠️ | ❌ | **✅ ★** |
+| **Home guard（`mFocusedApp` 复核）** | ✅ | ⚠️ | ❌ | ❌ | **✅ ★** |
+| **签名指纹 / 防上游换密钥** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
+| **收尾检查 + 关 ADB** | ✅ 脚本 | ❌ | ❌ | ❌ | **✅ ★** |
 | 配置漂移检测 | ⚠️ check.py | ❌ | ❌ | ❌ | ✅ |
 | 中文机型知识库 | ✅ | ✅ | ⚠️ | ❌ | ✅ |
 | 零依赖 CLI | ❌ | ✅ sh | ❌ | ❌ | ✅ 纯标准库 |
@@ -146,12 +150,20 @@ python -m tvops doctor --ensure-adb
 
 # 2. 扫描并生成计划（不会改动电视）
 python -m tvops scan
-python -m tvops plan --profile profiles/letv-f55.json
+python -m tvops plan --profile profiles/letv-f55.json --batch 5
 
 # 3. 执行（分批 + 每批健康检查 + 自动回滚）
-python -m tvops apply --plan .tvops/plan-letv-f55.json --batch 5 --yes
+#    默认 disable：可 pm enable 秒回滚，不产生 /data/app 副本
+python -m tvops apply --plan .tvops/plan-letv-f55.json --yes
 python -m tvops verify
+
+# 4. 收尾：确认没有遗留，再决定是否关 ADB
+python -m tvops handover
+python -m tvops handover --close-adb --yes   # 关掉之后就不能远程操作了
 ```
+
+> 只有"禁用不管用"时才加 `--action uninstall`。它更彻底，但还原要装回 APK，
+> 且会生成 `/data/app` 副本——这是乐视崩溃循环的成因（见 `docs/SAFETY.md` 第 4 节）。
 
 ### 加一层网络拦截（可选，设备侧治不了时）
 
@@ -199,6 +211,8 @@ tvops/
 │       ├── proxy-field-test.md # 网络层拦截实测报告
 │       ├── marco-tv-notes.md   # MarcoTV 调研：备份预览 / 诊断报告 / 三层验收
 │       ├── free-my-tv-notes.md # Free My TV 调研：TV 内自连 ADB / Watchdog
+│       ├── cleanyourtv-notes.md # CleanYourTV 调研：disable-first / Home guard / 收尾关 ADB
+│       ├── smarttube-notes.md  # SmartTube 调研：四层去广告 / 签名指纹 / 自更新边界
 │       └── letv-f55.md         # 机型档案
 ├── tvops/
 │   ├── cli.py              # 命令入口
@@ -206,18 +220,21 @@ tvops/
 │   ├── recon.py            # 侦察：指纹 / 包 / 进程 / 属性 / 日志
 │   ├── risk.py             # 三色分级与禁卸规则
 │   ├── plan.py             # 计划生成
-│   ├── apply.py            # 分批执行 + 健康门禁
+│   ├── apply.py            # 分批执行 + 健康门禁（默认 disable，可 pm enable 回滚）
 │   ├── verify.py           # 健康检查
-│   ├── restore.py          # 快照与两步还原
+│   ├── restore.py          # 快照与还原（禁用走 enable，卸载走两步装回）
 │   ├── guard.py            # 漂移检测 / 自愈
 │   ├── dns.py              # 阻断方案导出
 │   ├── netblock.py         # 本机 HTTP 代理：拦截 / 取证
 │   ├── adbguide.py         # ADB 开启指南与救援通道
+│   ├── sigcheck.py         # 签名指纹：防上游换密钥 / 防换包
+│   ├── handover.py         # 收尾：残留检查，必要时关 ADB
 │   ├── adapters/
 │   │   └── launcher.py     # 桌面适配器（元数据驱动，9 个项目统一接入）
 │   └── workflows/
-│       └── reskin.py       # 换桌面流程：装 → 设 Home → 三层验收 → 失败回滚
+│       └── reskin.py       # 换桌面：装 → 签名核对 → 设 Home → 复核 → 重启复验
 ├── profiles/
+│   ├── launchers.json      # 9 个桌面/工具项目的元数据
 │   ├── letv-f55.json
 │   ├── xiaomi-mitv4a.json
 │   └── generic-androidtv.json
@@ -232,8 +249,9 @@ tvops/
 
 1. **默认不动手。** 所有命令默认 dry-run，必须 `--yes` 才执行。
 2. **先验证再前进。** 每批变更后必须通过健康门禁，否则回滚该批。
-3. **不删系统文件。** 只用 `pm uninstall --user 0` / `pm disable-user` / `settings`，全部可逆。
-4. **不重造轮子。** 启动器与屏保直接集成 Aerial / CleanYourTV，TVOps 只做编排与守护。
+3. **优先禁用，不要卸载。** 默认 `pm disable-user --user 0`，回滚是 `pm enable`（一步）。
+   `pm uninstall` 只在禁用无效时用——它会带来"装回 + 删副本"的连锁风险，我们在乐视上付过学费。
+4. **不重造轮子。** 启动器与屏保直接集成 Aerial / CleanYourTV / Tigris，TVOps 只做编排与守护。
 5. **知识即代码。** 每台电视的坑写成 profile 与 knowledge 文档，可复用到同型号。
 6. **失败要可解释。** 每个失败都输出"为什么 + 怎么修 + 怎么还原"。
 
@@ -245,7 +263,7 @@ tvops/
 |---|---|
 | **真机验证** | 乐视 F55（EUI 8.0 / Android 6）：`probe` / `scan` / `verify` / `restore` / `guard` / `proxy` ✅；`apply` 仅验证单包，分批+回滚未端到端跑完 |
 | **真机验证** | 小米 4A（Android 6.0.1）：`probe` / `scan` ✅；`apply` 未执行 |
-| **离线测试** | `tests/test_smoke.py` 17 项全通过（分级、分批、DNS 导出、序列化） |
+| **离线测试** | `tests/test_smoke.py` 43 项全通过（分级、分批、disable 语义、签名指纹、收尾守卫） |
 | **未验证** | 通用 profile、TCL/海信/创维/索尼等品牌、`apply` 自动回滚分支、`guard --heal`、手机端 |
 
 完整清单与**失败项**（如乐视开机广告未消除）见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。
@@ -253,7 +271,7 @@ tvops/
 ### 三层验收（别把 L1 当 L3）
 
 ```
-L1 执行  → 包真的被卸了吗          tvops scan
+L1 执行  → 包真的被禁用/卸载了吗   tvops scan
 L2 生效  → 电视还能正常用吗        tvops verify --report
 L3 持久  → 重启后还保持吗          tvops guard
 ```
@@ -265,16 +283,20 @@ L3 持久  → 重启后还保持吗          tvops guard
 
 MIT。设计与包清单参考并致谢：
 
-- [Gathin23/cleanyourtv](https://github.com/Gathin23/cleanyourtv) — 机型清单与启动器思路
+- [Gathin23/cleanyourtv](https://github.com/Gathin23/cleanyourtv) — **disable-first 原则**、
+  完整硬禁清单（`#884` 事故）、工厂包禁令、Home guard、CVTE 板卡规则、收尾关 ADB。
+  MIT 许可，详见 [`docs/knowledge/cleanyourtv-notes.md`](docs/knowledge/cleanyourtv-notes.md)
+- [yuliskov/SmartTube](https://github.com/yuliskov/SmartTube) — 四层去广告的边界认知、
+  自更新不可行的技术原因、**签名指纹**防上游换密钥（GPL 系，仅读文档与行为，未复制代码，见
+  [`docs/knowledge/smarttube-notes.md`](docs/knowledge/smarttube-notes.md)）
 - [pengchujin/aerial-tv](https://github.com/pengchujin/aerial-tv) — 桌面接管与屏保能力
 - [0x192/universal-android-debloater](https://github.com/0x192/universal-android-debloater) — 分级清单方法论
-- [simbasjungles/free-my-tv](https://github.com/simbasjungles/free-my-tv) — 非 Android 平台覆盖思路
 - [Pilipala9919/MarcoTV](https://github.com/Pilipala9919/MarcoTV) — 恢复前预览、可导出诊断报告、
-  验证范围标注、三层验收方法论。**仅借鉴设计思路，未使用其任何代码**（MarcoTV 为 GPL-3.0-only，
-  本项目为 MIT，详见 [`docs/knowledge/marco-tv-notes.md`](docs/knowledge/marco-tv-notes.md) 第 5 节）
-- [simbasjungles/free-my-tv](https://github.com/simbasjungles/free-my-tv) — Watchdog 崩溃熔断思路、
-  回滚后复验、PROTECTED 保护列表分类、快照双写电视侧。MIT 许可，详见
-  [`docs/knowledge/free-my-tv-notes.md`](docs/knowledge/free-my-tv-notes.md)
+  验证范围标注、三层验收方法论。**仅借鉴设计思路，未使用其任何代码**（GPL-3.0-only，
+  详见 [`docs/knowledge/marco-tv-notes.md`](docs/knowledge/marco-tv-notes.md) 第 5 节）
+- [simbasjungles/free-my-tv](https://github.com/simbasjungles/free-my-tv) — TV 内自连 ADB 思路、
+  Watchdog 崩溃熔断、回滚后复验、PROTECTED 分类、快照双写电视侧（MIT，详见
+  [`docs/knowledge/free-my-tv-notes.md`](docs/knowledge/free-my-tv-notes.md)）
 - [BuddhaYi/android-tv-developer-enabler](https://github.com/BuddhaYi/android-tv-developer-enabler) —
   开发者选项入口被隐藏时的 9 种导航路径（MIT）
 - [code-ant/z7x-adb](https://github.com/code-ant/z7x-adb) — 通过系统属性开启网络 ADB 的思路（MIT）
