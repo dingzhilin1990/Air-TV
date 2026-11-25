@@ -106,6 +106,7 @@ tvops proxy revert                             # 用完立刻清（否则电视�
 | 机型包清单 | ✅ 466 | ❌ | ✅ | ❌ | ✅ 继承 + 扩展 |
 | 三色风险分级 | ⚠️ | ❌ | ✅ | ❌ | ✅ |
 | 批量禁用 / 分批执行 | ✅ | ❌ | ✅ | ❌ | ✅ |
+| 任意 APK 安装（非桌面）+ 失败码翻译 | ✅ install.sh | ❌ | ⚠️ | ❌ | ✅ |
 | 快照 + 一键还原 | ✅ | ✅ | ⚠️ | ✅ | ✅ |
 | 干净启动器 | ✅ 自研 | ✅ 自研 | ❌ | ✅ | 🔗 集成 |
 | 航拍 / 本地视频屏保 | ❌ | ✅ | ❌ | ❌ | 🔗 集成 |
@@ -165,8 +166,16 @@ python -m tvops handover --close-adb --yes   # 关掉之后就不能远程操作
 > 只有"禁用不管用"时才加 `--action uninstall`。它更彻底，但还原要装回 APK，
 > 且会生成 `/data/app` 副本——这是乐视崩溃循环的成因（见 `docs/SAFETY.md` 第 4 节）。
 
-### 加一层网络拦截（可选，设备侧治不了时）
+### 装一个非桌面的 App
 
+```bash
+python -m tvops install --apk PoHW-v1.3.5.apk    # 儿童防沉迷 / 播放器 / 投屏接收端
+```
+
+装完自动记录签名指纹，并提醒开悬浮窗/后台权限、收工前跑 `handover`。
+失败会翻译成动作：老电视要换 `legacy` 包、固件签名校验怎么绕过、存储不足怎么办。
+
+### 加一层网络拦截（可选，设备侧治不了时）
 ```bash
 # 先取证：看清电视到底在请求什么
 python -m tvops proxy serve --mode observe --port 8889
@@ -213,6 +222,7 @@ tvops/
 │       ├── free-my-tv-notes.md # Free My TV 调研：TV 内自连 ADB / Watchdog
 │       ├── cleanyourtv-notes.md # CleanYourTV 调研：disable-first / Home guard / 收尾关 ADB
 │       ├── smarttube-notes.md  # SmartTube 调研：四层去广告 / 签名指纹 / 自更新边界
+│       ├── pohw-notes.md       # PoHW 调研：电视端 App 的三条硬约束（权限撤销/被杀/无 API）
 │       └── letv-f55.md         # 机型档案
 ├── tvops/
 │   ├── cli.py              # 命令入口
@@ -228,6 +238,7 @@ tvops/
 │   ├── netblock.py         # 本机 HTTP 代理：拦截 / 取证
 │   ├── adbguide.py         # ADB 开启指南与救援通道
 │   ├── sigcheck.py         # 签名指纹：防上游换密钥 / 防换包
+│   ├── install.py          # 通用 APK 安装 + 失败码翻译
 │   ├── handover.py         # 收尾：残留检查，必要时关 ADB
 │   ├── adapters/
 │   │   └── launcher.py     # 桌面适配器（元数据驱动，9 个项目统一接入）
@@ -263,7 +274,7 @@ tvops/
 |---|---|
 | **真机验证** | 乐视 F55（EUI 8.0 / Android 6）：`probe` / `scan` / `verify` / `restore` / `guard` / `proxy` ✅；`apply` 仅验证单包，分批+回滚未端到端跑完 |
 | **真机验证** | 小米 4A（Android 6.0.1）：`probe` / `scan` ✅；`apply` 未执行 |
-| **离线测试** | `tests/test_smoke.py` 43 项全通过（分级、分批、disable 语义、签名指纹、收尾守卫） |
+| **离线测试** | `tests/test_smoke.py` 49 项全通过（分级、分批、disable 语义、签名指纹、收尾守卫、安装失败码） |
 | **未验证** | 通用 profile、TCL/海信/创维/索尼等品牌、`apply` 自动回滚分支、`guard --heal`、手机端 |
 
 完整清单与**失败项**（如乐视开机广告未消除）见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。
@@ -300,5 +311,8 @@ MIT。设计与包清单参考并致谢：
 - [BuddhaYi/android-tv-developer-enabler](https://github.com/BuddhaYi/android-tv-developer-enabler) —
   开发者选项入口被隐藏时的 9 种导航路径（MIT）
 - [code-ant/z7x-adb](https://github.com/code-ant/z7x-adb) — 通过系统属性开启网络 ADB 的思路（MIT）
+- [jagerzhang/PoHW](https://github.com/jagerzhang/PoHW) — **电视端常驻 App 的三条硬约束**
+  （悬浮窗权限重启后被撤销、后台被杀、无强制暂停 API）。仅借鉴其踩坑记录，未使用代码或题库；
+  见 [`docs/knowledge/pohw-notes.md`](docs/knowledge/pohw-notes.md)
 
 本仓库不含任何厂商固件或 APK，仅使用电视自身开放的调试接口。

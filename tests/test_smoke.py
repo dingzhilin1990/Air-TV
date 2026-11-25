@@ -353,5 +353,47 @@ class TestCleanYourTVRules(unittest.TestCase):
         self.assertEqual(self.c.classify("com.vendor.firmwareupdate")[0], RED)
 
 
+class TestInstallHelper(unittest.TestCase):
+    """通用 APK 安装：失败码要能翻译成可执行建议。"""
+
+    def test_older_sdk_points_to_legacy(self):
+        from tvops.install import explain_failure
+        msg = explain_failure("Failure [INSTALL_FAILED_OLDER_SDK]")
+        self.assertIn("legacy", msg)
+
+    def test_verification_failure_gives_setting(self):
+        from tvops.install import explain_failure
+        msg = explain_failure("Failure [INSTALL_FAILED_VERIFICATION_FAILURE]")
+        self.assertIn("verifier_verify_adb_installs", msg)
+
+    def test_update_incompatible_warns_not_to_uninstall(self):
+        from tvops.install import explain_failure
+        msg = explain_failure("Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]")
+        self.assertIn("不要直接卸载", msg)
+
+    def test_unknown_passthrough(self):
+        from tvops.install import explain_failure
+        self.assertIn("boom", explain_failure("boom"))
+
+    def test_missing_apk_refused(self):
+        from tvops import install as installer
+        r = installer.install_apk(FakeAdb({}), "definitely-not-here.apk",
+                                  logger=lambda *_: None)
+        self.assertFalse(r["ok"])
+        self.assertIn("不存在", r["message"])
+
+    def test_non_apk_refused(self):
+        import tempfile
+        from tvops import install as installer
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".txt") as f:
+            p = f.name
+        try:
+            r = installer.install_apk(FakeAdb({}), p, logger=lambda *_: None)
+            self.assertFalse(r["ok"])
+            self.assertIn(".apk", r["message"])
+        finally:
+            os.remove(p)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

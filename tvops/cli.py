@@ -11,6 +11,7 @@ from typing import List, Optional
 
 from . import (__version__, adbguide, dns, guard, handover, netblock,
                plan as plan_mod, recon, restore, sigcheck, verify)
+from . import install as installer
 from .workflows import reskin as reskin_wf
 from .adb import Adb, AdbError
 from .apply import apply as apply_plan
@@ -403,6 +404,17 @@ def cmd_reskin(args) -> int:
     return 0 if r.get("ok") else 3
 
 
+def cmd_install(args) -> int:
+    client = _adb(args)
+    r = installer.install_apk(client, args.apk, grant=not args.no_grant,
+                              state_dir=STATE_DIR)
+    if not r.get("ok"):
+        return 3
+    print()
+    print(installer.post_install_hint(str(r.get("package", ""))))
+    return 0
+
+
 def cmd_sig(args) -> int:
     client = _adb(args)
     r = sigcheck.verify_or_record(client, args.package, STATE_DIR,
@@ -555,6 +567,11 @@ def build_parser() -> argparse.ArgumentParser:
     rk.add_argument("--reboot-verify", action="store_true",
                     help="装完重启一次，确认 Home 和 ADB 都回来（CVTE 板卡必加）")
     rk.set_defaults(func=cmd_reskin)
+
+    ins = sub.add_parser("install", help="安装任意 APK（非桌面：儿童防沉迷 / 播放器 / 投屏）")
+    ins.add_argument("--apk", required=True, help="本地 APK 路径")
+    ins.add_argument("--no-grant", action="store_true", help="不自动授予运行时权限")
+    ins.set_defaults(func=cmd_install)
 
     sg = sub.add_parser("sig", help="签名指纹：核对/锁定 APK 来源")
     sg.add_argument("--package", required=True, help="包名")

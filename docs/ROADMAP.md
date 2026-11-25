@@ -44,6 +44,11 @@
       开机后自查包是否被静默装回、自动重清、必要时回退。
       这是把 `guard` 从"需要电脑常开"变成"电视自己管自己"的唯一路径。
       思路来自 [free-my-tv](https://github.com/simbasjungles/free-my-tv) 的"TV 内自连 ADB"。
+      **前置约束（来自 PoHW 的实测踩坑，见 [knowledge/pohw-notes.md](knowledge/pohw-notes.md) 第 3 节）**：
+      - 权限会被撤销：海信 VIDAA / TCL 部分型号重启后撤销悬浮窗授权 → **每次开机必须复检**
+      - 后台会被杀 → 自愈动作必须**幂等**，状态落盘，重启后再跑结果一致
+      - 没有强制暂停第三方 App 的公开 API → 涉及别人的 App 只能"尽力而为"，不承诺
+      - 验收标准必须是 **L3 持久**（重启后仍生效 + 被杀后自恢复），不是"装上了能跑"
 - [ ] 手机端（Android）：扫码连接 + 一键 apply + 通知告警
 - [ ] 单文件发布：`tvops.pyz`，双击即用
 - [ ] Agent 提示词包：给 WorkBuddy / Claude Code / Codex 的标准流程
