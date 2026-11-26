@@ -583,6 +583,75 @@ def restore_all(adb, policy: Dict, logger=print) -> Dict:
     return {"ok": not failed, "enabled": done, "failed": failed}
 
 
+def selftest(adb, policy: Dict, target: str = "", logger=print,
+             state_path: str = "") -> Dict:
+    """在真机上验证"禁用 → 生效 → 恢复"这条最危险的链路。
+
+    只动一个包，且无论中间成败都会尝试恢复。用于回答一个具体问题：
+    **这台电视禁用娱乐 App 之后，桌面和系统还正常吗？**
+    """
+    checks: List[Dict] = []
+
+    def add(name: str, passed: bool, detail: str = "") -> None:
+        checks.append({"name": name, "passed": passed, "detail": detail})
+        logger("  %s %-22s %s" % ("✅" if passed else "❌", name, detail))
+
+    installed = _installed(adb)
+    candidates = [p for p in (policy.get("targets") or [])
+                  if p in installed and not _refuse(p, policy)]
+    if target:
+        why = _refuse(target, policy)
+        if why:
+            return {"ok": False, "checks": checks,
+                    "error": "这个包不能作为测试目标：%s" % why}
+        if target not in installed:
+            return {"ok": False, "checks": checks, "error": "未安装：%s" % target}
+        chosen = target
+    else:
+        if not candidates:
+            return {"ok": False, "checks": checks,
+                    "error": "没有可测目标（targets 为空、未安装或被安全规则排除）"}
+        chosen = candidates[0]
+
+    logger("测试目标：%s" % chosen)
+    already_disabled = chosen in _disabled(adb)
+    if already_disabled:
+        add("测试前状态", False, "该包当前已被禁用，请先 focus reset")
+        return {"ok": False, "checks": checks, "error": "目标已被禁用"}
+
+    try:
+        out = adb.shell("pm disable-user --user 0 %s" % chosen, 45)
+        add("下发禁用", "new state: disabled" in out.lower(),
+            out.splitlines()[0][:70] if out.strip() else "无输出")
+
+        add("禁用确实生效", chosen in _disabled(adb),
+            "pm list packages -d 里%s该包" % ("有" if chosen in _disabled(adb) else "没有"))
+
+        boot = adb.shell("getprop sys.boot_completed", 15).strip()
+        focus_line = adb.shell("dumpsys window windows | grep mCurrentFocus", 20).strip()
+        add("系统仍正常", boot == "1" and bool(focus_line),
+            "boot_completed=%s，前台=%s" % (boot or "?", focus_line[:60] or "未取到"))
+
+        out2 = adb.shell("pm enable %s" % chosen, 45)
+        add("下发恢复", "new state: enabled" in out2.lower(),
+            out2.splitlines()[0][:70] if out2.strip() else "无输出")
+        add("恢复确实生效", chosen not in _disabled(adb), "应已回到可启动状态")
+    finally:
+        # 兜底：任何一步异常都尝试恢复
+        try:
+            if chosen in _disabled(adb):
+                adb.shell("pm enable %s" % chosen, 45)
+                logger("  ↩️ 兜底恢复已执行")
+        except Exception:
+            pass
+
+    ok = all(c["passed"] for c in checks) and len(checks) >= 5
+    log_dir = os.path.dirname(state_path) if state_path else ".tvops"
+    log_event(os.path.join(log_dir, "focus-log.jsonl"), "selftest",
+              target=chosen, ok=ok)
+    return {"ok": ok, "target": chosen, "checks": checks, "error": "" if ok else "有检查未通过"}
+
+
 def suggest_targets(adb) -> List[Tuple[str, str]]:
     """从已安装应用里挑出"娱乐类"候选，给 init 用。返回 [(包名, 依据)]。"""
     from . import recon

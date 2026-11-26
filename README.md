@@ -171,7 +171,8 @@ python -m tvops handover --close-adb --yes   # 关掉之后就不能远程操作
 
 ```bash
 python -m tvops focus init --grade 3     # 扫出娱乐应用 + 设家长密码
-python -m tvops focus status             # 先看判定符不符合预期
+python -m tvops focus selftest --yes     # 先自检：禁用→查系统→恢复（只动一个包）
+python -m tvops focus status             # 再确认判定符不符合预期
 python -m tvops focus serve              # 起答题页，手机同一 Wi-Fi 打开
 python -m tvops focus watch              # 另开窗口常驻：到点自动上锁
 ```
@@ -292,7 +293,7 @@ tvops/
 |---|---|
 | **真机验证** | 乐视 F55（EUI 8.0 / Android 6）：`probe` / `scan` / `verify` / `restore` / `guard` / `proxy` ✅；`apply` 仅验证单包，分批+回滚未端到端跑完 |
 | **真机验证** | 小米 4A（Android 6.0.1）：`probe` / `scan` ✅；`apply` 未执行 |
-| **离线测试** | `tests/test_smoke.py` 76 项全通过（分级、分批、disable 语义、签名指纹、收尾守卫、安装失败码、儿童模式判定与禁用路径、答题页路由） |
+| **离线测试** | `tests/test_smoke.py` 79 项全通过（分级、分批、disable 语义、签名指纹、收尾守卫、安装失败码、儿童模式判定与禁用路径、答题页路由、真机自检逻辑） |
 | **未验证** | 通用 profile、TCL/海信/创维/索尼等品牌、`apply` 自动回滚分支、`guard --heal`、手机端 |
 
 完整清单与**失败项**（如乐视开机广告未消除）见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。

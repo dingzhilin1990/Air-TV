@@ -740,11 +740,34 @@ def _focus_password(args) -> int:
     return 0
 
 
+def _focus_selftest(args) -> int:
+    pol, state_path, _ = _focus_load(args)
+    if not pol:
+        return 2
+    if not args.yes:
+        print("会在真机上禁用**一个**目标应用并立即恢复，用来确认这台电视能不能用 focus。")
+        print("其它应用不受影响；中间任何一步异常都会兜底恢复。")
+        print("\n加 --yes 执行。")
+        return 0
+    client = _adb(args)
+    print("自检中（禁用 → 复读 → 查系统 → 恢复）…")
+    res = focus_mod.selftest(client, pol, target=args.target or "",
+                             state_path=state_path)
+    print()
+    if res["ok"]:
+        print("✅ 自检通过：这台电视可以正常使用 focus")
+        return 0
+    print("❌ 自检未通过：%s" % res.get("error"))
+    print("   先跑 `focus reset --yes` 确认全部恢复，再排查是哪一步不成立")
+    return 3
+
+
 def cmd_focus(args) -> int:
     table = {
         "init": _focus_init, "status": _focus_status, "lock": _focus_lock,
         "unlock": _focus_unlock, "serve": _focus_serve, "watch": _focus_watch,
         "reset": _focus_reset, "bank": _focus_bank, "password": _focus_password,
+        "selftest": _focus_selftest,
     }
     fn = table.get(args.action)
     if not fn:
@@ -920,7 +943,7 @@ def build_parser() -> argparse.ArgumentParser:
     fo = sub.add_parser("focus", help="儿童模式：限时 + 答题解锁（不装 TV 端 App）")
     fo.add_argument("action", nargs="?", default="status",
                     choices=["init", "status", "lock", "unlock", "serve",
-                             "watch", "reset", "bank", "password"])
+                             "watch", "reset", "bank", "password", "selftest"])
     fo.add_argument("--policy", help="策略文件，默认 .tvops/focus.json")
     fo.add_argument("--grade", type=int, default=3, help="孩子年级 1-6（init 用）")
     fo.add_argument("--name", help="孩子称呼（init 用）")
@@ -932,6 +955,7 @@ def build_parser() -> argparse.ArgumentParser:
     fo.add_argument("--bind", default="", help="绑定网卡，默认自动取局域网 IP")
     fo.add_argument("--interval", type=int, default=30, help="watch 检查间隔（秒）")
     fo.add_argument("--bank", help="题库路径（unlock / bank 用）")
+    fo.add_argument("--target", help="selftest 指定测试包（默认取第一个可用 target）")
     fo.add_argument("--minutes", type=int, default=0, help="本次放行分钟数（默认取策略）")
     fo.set_defaults(func=cmd_focus)
 

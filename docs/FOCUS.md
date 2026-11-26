@@ -75,6 +75,7 @@ python -m tvops focus watch --interval 30
 | `focus serve` | 手机答题页（带 token，仅局域网） |
 | `focus watch` | 常驻：计时、到点上锁、放行到期再上锁 |
 | `focus reset --yes` | 恢复全部被禁用的应用并清零今日状态 |
+| `focus selftest --yes` | **真机自检**：禁用 → 复读 → 查系统 → 恢复（只动一个包） |
 | `focus bank` | 校验题库格式 |
 | `focus password` | 改家长密码 |
 
@@ -150,7 +151,31 @@ python -m tvops focus watch --interval 30
 所以 v0.1 走"电脑 + 手机网页"，把不可靠的部分留在我们能把控的地方。
 未来若做 TV 端 App，验收标准必须是：重启后仍生效、被杀后自恢复。
 
+**2026-11-26 决策（已确认）**：采用方案 A —— 保持"电脑 + 手机网页"，不做 TV 端 App。
+先决条件是 `focus selftest --yes` 在真机上通过（尤其是第 ③ 步"系统还正常"）。
+若将来重启该议题，先看这条前提是否已变（有无构建链、有无真机验证手段）。
+
 ## 9. 验收清单
+
+### 9.1 先跑自检（推荐的第一步）
+
+```bash
+python -m tvops focus selftest --yes
+```
+
+它会挑一个 target，执行下面五步并逐条给结论，**无论成败都会恢复**：
+
+```
+① 下发禁用      pm disable-user --user 0 <pkg>   期望 new state: disabled-user
+② 复读生效      pm list packages -d              期望包含该包
+③ 系统还正常    boot_completed=1 且 mCurrentFocus 有值
+④ 下发恢复      pm enable <pkg>                  期望 new state: enabled
+⑤ 复读恢复      pm list packages -d              期望不含该包
+```
+
+第 ③ 步是重点：**如果禁用娱乐 App 会让桌面异常，这条路就不能用**，得立刻停。
+
+### 9.2 手工三层验收
 
 ```
 L1 执行  → focus lock 后 pm list packages -d 能看到 targets

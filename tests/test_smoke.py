@@ -637,6 +637,10 @@ class FakeFocusAdb:
             return "".join("package:%s\n" % p for p in sorted(self.disabled))
         if cmd.strip() == "pm list packages":
             return "".join("package:%s\n" % p for p in sorted(self.installed))
+        if "sys.boot_completed" in cmd:
+            return "1\n"
+        if "mCurrentFocus" in cmd:
+            return "  mCurrentFocus=Window{1 u0 com.demo.launcher/com.demo.launcher.Home}"
         m = _re.match(r"pm disable-user --user 0 (\S+)", cmd)
         if m:
             self.disabled.add(m.group(1))
@@ -704,6 +708,37 @@ class TestFocusEntertainment(unittest.TestCase):
             self.assertFalse(res["ok"])
             self.assertIn("次数", str(res.get("error")))
             self.assertEqual(adb.disabled, {"com.demo.video"}, "超限时不能放行")
+
+    def test_selftest_passes_and_restores(self):
+        import tempfile
+        from tvops import focus as F
+        pol = _focus_policy()
+        pol["targets"] = ["com.demo.video"]
+        with tempfile.TemporaryDirectory() as d:
+            adb = FakeFocusAdb(["com.demo.video"])
+            res = F.selftest(adb, pol, logger=lambda *_: None,
+                             state_path=os.path.join(d, "s.json"))
+            self.assertTrue(res["ok"], res)
+            self.assertEqual(adb.disabled, set(), "自检结束必须恢复")
+
+    def test_selftest_refuses_forbidden_target(self):
+        from tvops import focus as F
+        pol = _focus_policy()
+        pol["targets"] = ["com.demo.video"]
+        res = F.selftest(FakeFocusAdb(["com.demo.video"]), pol,
+                         target="com.android.permissioncontroller",
+                         logger=lambda *_: None)
+        self.assertFalse(res["ok"])
+        self.assertIn("不能作为测试目标", res["error"])
+
+    def test_selftest_refuses_when_already_disabled(self):
+        from tvops import focus as F
+        pol = _focus_policy()
+        pol["targets"] = ["com.demo.video"]
+        adb = FakeFocusAdb(["com.demo.video"], disabled={"com.demo.video"})
+        res = F.selftest(adb, pol, logger=lambda *_: None)
+        self.assertFalse(res["ok"])
+        self.assertIn("已被禁用", res["error"])
 
     def test_restore_all_enables_everything_disabled(self):
         from tvops import focus as F
