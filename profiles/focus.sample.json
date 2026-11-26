@@ -1,0 +1,49 @@
+{
+  "_comment": "Focus 示例策略。targets 是占位符，请用 `tvops focus init --grade 3` 从真实设备生成。",
+  "version": 1,
+  "child": {
+    "name": "",
+    "grade": 3
+  },
+  "windows": [
+    {
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
+      "start": "16:00",
+      "end": "22:00"
+    },
+    {
+      "days": [
+        "sat",
+        "sun"
+      ],
+      "start": "09:00",
+      "end": "21:00"
+    }
+  ],
+  "daily_budget_minutes": 60,
+  "unlock_minutes": 20,
+  "max_unlocks_per_day": 3,
+  "quiz": {
+    "questions": 3,
+    "pass_ratio": 0.6,
+    "bank": "profiles/focus-bank.sample.jsonl",
+    "retry_same_question": 1
+  },
+  "targets": [
+    "com.example.video.one",
+    "com.example.video.two"
+  ],
+  "always_allow": [
+    "com.android.settings",
+    "com.android.tv.settings",
+    "com.android.systemui"
+  ],
+  "outside_window": "allow",
+  "password_hash": ""
+}

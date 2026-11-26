@@ -1,0 +1,27 @@
+# Focus 示例题库（24 题，全部自写，不含任何第三方题库内容）
+# 格式：每行一个 JSON 对象；answer 是 options 的 0 基下标
+# 正式使用请自建题库：复制本文件改内容，然后 `tvops focus bank check`
+{"id":"m1-001","grade":1,"subject":"math","q":"7 + 8 = ?","options":["13","14","15","16"],"answer":2,"explain":"7+8=15"}
+{"id":"m1-002","grade":1,"subject":"math","q":"12 - 5 = ?","options":["5","6","7","8"],"answer":2,"explain":"12-5=7"}
+{"id":"m1-003","grade":1,"subject":"math","q":"9 + 6 = ?","options":["14","15","16","17"],"answer":1,"explain":"9+6=15"}
+{"id":"m1-004","grade":1,"subject":"math","q":"20 - 8 = ?","options":["10","11","12","13"],"answer":2,"explain":"20-8=12"}
+{"id":"m2-001","grade":2,"subject":"math","q":"3 × 4 = ?","options":["9","10","12","14"],"answer":2,"explain":"3×4=12"}
+{"id":"m2-002","grade":2,"subject":"math","q":"6 × 7 = ?","options":["36","40","42","48"],"answer":2,"explain":"6×7=42"}
+{"id":"m2-003","grade":2,"subject":"math","q":"35 ÷ 5 = ?","options":["5","6","7","8"],"answer":2,"explain":"35÷5=7"}
+{"id":"m2-004","grade":2,"subject":"math","q":"100 - 37 = ?","options":["53","63","67","73"],"answer":1,"explain":"100-37=63"}
+{"id":"m3-001","grade":3,"subject":"math","q":"48 ÷ 6 = ?","options":["6","7","8","9"],"answer":2,"explain":"48÷6=8"}
+{"id":"m3-002","grade":3,"subject":"math","q":"125 + 375 = ?","options":["400","450","500","550"],"answer":2,"explain":"125+375=500"}
+{"id":"m3-003","grade":3,"subject":"math","q":"24 × 5 = ?","options":["100","110","120","125"],"answer":2,"explain":"24×5=120"}
+{"id":"m3-004","grade":3,"subject":"math","q":"长方形长 6 厘米、宽 4 厘米，周长是多少？","options":["10 厘米","20 厘米","24 厘米","28 厘米"],"answer":1,"explain":"(6+4)×2=20"}
+{"id":"m4-001","grade":4,"subject":"math","q":"12 × 12 = ?","options":["124","132","144","154"],"answer":2,"explain":"12×12=144"}
+{"id":"m4-002","grade":4,"subject":"math","q":"0.5 + 0.25 = ?","options":["0.7","0.75","0.8","1.0"],"answer":1,"explain":"0.5+0.25=0.75"}
+{"id":"m4-003","grade":4,"subject":"math","q":"3/4 写成小数是多少？","options":["0.34","0.43","0.75","0.8"],"answer":2,"explain":"3÷4=0.75"}
+{"id":"c1-001","grade":1,"subject":"chinese","q":"「大」的反义词是？","options":["多","小","高","上"],"answer":1,"explain":"大 ↔ 小"}
+{"id":"c2-001","grade":2,"subject":"chinese","q":"「画蛇添足」比喻什么？","options":["做事很快","做多余的事反而不好","画画很好看","蛇有很多只脚"],"answer":1,"explain":"多此一举，反而坏事"}
+{"id":"c2-002","grade":2,"subject":"chinese","q":"「亡羊补牢」的意思是什么？","options":["羊丢了很伤心","出了问题及时补救","把羊圈拆掉","不去管它"],"answer":1,"explain":"出了问题及时补救，还不算晚"}
+{"id":"c3-001","grade":3,"subject":"chinese","q":"「骄傲」的反义词是？","options":["自豪","谦虚","勇敢","认真"],"answer":1,"explain":"骄傲 ↔ 谦虚"}
+{"id":"c3-002","grade":3,"subject":"chinese","q":"「一心一意」的近义词是？","options":["三心二意","专心致志","心不在焉","马马虎虎"],"answer":1,"explain":"都是形容专心"}
+{"id":"e2-001","grade":2,"subject":"english","q":"apple 的中文是什么？","options":["香蕉","苹果","橘子","葡萄"],"answer":1,"explain":"apple = 苹果"}
+{"id":"e3-001","grade":3,"subject":"english","q":"seven 是数字几？","options":["5","6","7","8"],"answer":2,"explain":"seven = 7"}
+{"id":"e3-002","grade":3,"subject":"english","q":"How are you? 的合适回答是？","options":["I'm ten.","I'm fine, thank you.","It's a cat.","My name is Tom."],"answer":1,"explain":"问候语的标准回答"}
+{"id":"e4-001","grade":4,"subject":"english","q":"book 的复数形式是？","options":["book","books","bookes","bookies"],"answer":1,"explain":"一般名词加 s"}

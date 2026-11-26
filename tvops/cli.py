@@ -3,14 +3,18 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import datetime
 import json
 import os
 import socket
 import sys
+import time
 from typing import List, Optional
 
 from . import (__version__, adbguide, dns, guard, handover, netblock,
                plan as plan_mod, recon, restore, sigcheck, verify)
+from . import focus as focus_mod
+from . import focus_web
 from . import install as installer
 from .workflows import reskin as reskin_wf
 from .adb import Adb, AdbError
@@ -404,6 +408,351 @@ def cmd_reskin(args) -> int:
     return 0 if r.get("ok") else 3
 
 
+FOCUS_POLICY = os.path.join(STATE_DIR, "focus.json")
+FOCUS_STATE = os.path.join(STATE_DIR, "focus-state.json")
+
+
+def _focus_load(args):
+    """返回 (policy, state_path, policy_path)；有问题返回 (None, None, None)。"""
+    policy_path = getattr(args, "policy", None) or FOCUS_POLICY
+    # 状态统一放 .tvops/，不要落到 profiles/ 里污染仓库
+    if policy_path == FOCUS_POLICY:
+        state_path = FOCUS_STATE
+    else:
+        stem = os.path.splitext(os.path.basename(policy_path))[0]
+        state_path = os.path.join(STATE_DIR, "focus-state-%s.json" % stem)
+    if not os.path.exists(policy_path):
+        print("❌ 还没有配置：%s" % policy_path)
+        print("   先跑：python -m tvops focus init --grade 3")
+        return None, None, None
+    try:
+        pol = focus_mod.load_policy(policy_path)
+    except (OSError, ValueError) as e:
+        print("❌ 读不了策略：%s" % e)
+        return None, None, None
+    errs = focus_mod.validate_policy(pol)
+    if errs:
+        print("❌ 策略有问题：")
+        for e in errs:
+            print("   - " + e)
+        return None, None, None
+    return pol, state_path, policy_path
+
+
+def _focus_bank_path(pol, override: str = "") -> str:
+    p = override or (pol.get("quiz") or {}).get("bank") or ""
+    if not p:
+        return ""
+    if os.path.isabs(p) or os.path.exists(p):
+        return p
+    alt = os.path.join(ROOT, p)
+    return alt if os.path.exists(alt) else p
+
+
+def _focus_init(args) -> int:
+    policy_path = getattr(args, "policy", None) or FOCUS_POLICY
+    if os.path.exists(policy_path) and not args.force:
+        print("策略已存在：%s（要覆盖加 --force）" % policy_path)
+        return 2
+
+    pol = focus_mod.default_policy()
+    pol["child"]["grade"] = args.grade
+    if args.name:
+        pol["child"]["name"] = args.name
+    bank = _focus_bank_path(pol)
+    if bank:
+        pol["quiz"]["bank"] = bank
+
+    targets = []
+    if not args.no_device:
+        try:
+            client = _adb(args)
+            sug = focus_mod.suggest_targets(client)
+            targets = [p for p, _ in sug]
+            if sug:
+                print("设备上疑似娱乐应用（共 %d 个，请核对后增删）：" % len(sug))
+                for p, why in sug:
+                    print("   %-44s %s" % (p, why))
+            else:
+                print("⚠️ 没识别出娱乐应用，targets 先留空，稍后手动补")
+        except AdbError as e:
+            print("⚠️ 未连上设备：%s" % e)
+            print("   先写一份空配置也可以，之后改 targets 即可")
+    pol["targets"] = targets or ["com.example.video.one"]
+
+    pw = args.password
+    if not pw:
+        import getpass
+        try:
+            a = getpass.getpass("设置家长密码（4 位以上）：")
+            b = getpass.getpass("再输一次：")
+        except (EOFError, KeyboardInterrupt):
+            print("❌ 非交互环境请用 --password")
+            return 2
+        if a != b:
+            print("❌ 两次输入不一致")
+            return 2
+        pw = a
+    try:
+        pol["password_hash"] = focus_mod.hash_password(pw)
+    except ValueError as e:
+        print("❌ %s" % e)
+        return 2
+
+    focus_mod.save_policy(pol, policy_path)
+    print("✅ 已写入 %s" % policy_path)
+    print("   targets: %s" % (", ".join(pol["targets"]) or "(空)"))
+    print("   配额 %d 分钟/天，每次答题放行 %d 分钟，每日最多 %d 次"
+          % (pol["daily_budget_minutes"], pol["unlock_minutes"], pol["max_unlocks_per_day"]))
+    print("   下一步：python -m tvops focus status")
+    return 0
+
+
+def _focus_status(args) -> int:
+    pol, state_path, _ = _focus_load(args)
+    if not pol:
+        return 2
+    now = datetime.datetime.now()
+    st = focus_mod.roll_day(focus_mod.load_state(state_path), now)
+    d = focus_mod.decide(pol, st, now)
+
+    used = int(st.get("used_seconds", 0))
+    budget = int(pol.get("daily_budget_minutes", 0)) * 60
+    print("阶段      : %s" % ("已限制" if st.get("phase") == focus_mod.PHASE_LOCKED else "放行"))
+    print("当前判定  : %s（%s）" % ("可看" if d.allowed else "限制", d.reason))
+    print("说明      : %s" % d.detail)
+    print("时段内    : %s" % ("是" if focus_mod.in_window(pol["windows"], now) else "否"))
+    print("今日用量  : %d 分 / %d 分，剩余 %d 分"
+          % (used // 60, budget // 60, max(0, budget - used) // 60))
+    print("解锁次数  : %d / %d" % (int(st.get("unlocks_today", 0)),
+                                 int(pol.get("max_unlocks_per_day", 3))))
+    if st.get("unlock_until"):
+        print("放行到期  : %s" % st["unlock_until"])
+    if not focus_mod.in_window(pol["windows"], now):
+        print("下次时段  : %s" % (focus_mod.next_window_start(pol["windows"], now) or "未知"))
+    return 0
+
+
+def _focus_lock(args) -> int:
+    pol, state_path, _ = _focus_load(args)
+    if not pol:
+        return 2
+    if not args.yes:
+        print("将禁用这些应用：")
+        for p in pol["targets"]:
+            print("   " + p)
+        print("\n加 --yes 执行（可随时 tvops focus reset 恢复）")
+        return 0
+    client = _adb(args)
+    res = focus_mod.lock(client, pol, state_path=state_path)
+    st = focus_mod.load_state(state_path)
+    focus_mod.mark_locked(st, state_path, "manual")
+    print("\n已禁用 %d 个，跳过 %d 个，失败 %d 个"
+          % (len(res["locked"]), len(res["skipped"]), len(res["failed"])))
+    return 0 if res["ok"] else 3
+
+
+def _focus_unlock(args) -> int:
+    pol, state_path, _ = _focus_load(args)
+    if not pol:
+        return 2
+    bank_path = _focus_bank_path(pol, args.bank or "")
+    if not bank_path or not os.path.exists(bank_path):
+        print("❌ 题库不存在：%s（先跑 focus bank 检查，或改策略里的 quiz.bank）" % bank_path)
+        return 2
+    try:
+        bank = focus_mod.load_bank(bank_path)
+    except ValueError as e:
+        print("❌ 题库读不了：%s" % e)
+        return 2
+
+    cfg = pol.get("quiz") or {}
+    n = int(cfg.get("questions", 3))
+    ratio = float(cfg.get("pass_ratio", 0.6))
+    grade = int((pol.get("child") or {}).get("grade", 3))
+    qs = focus_mod.pick_questions(bank, grade, n)
+
+    print("答对 %d 题里的 %d 题，可放行 %d 分钟。"
+          % (len(qs), max(1, int(round(len(qs) * ratio))), pol["unlock_minutes"]))
+    answers = []
+    for i, q in enumerate(qs):
+        print("\n第 %d 题：%s" % (i + 1, q.get("q")))
+        opts = q.get("options") or []
+        for j, o in enumerate(opts):
+            print("   %d) %s" % (j + 1, o))
+        try:
+            raw = input("答案 1-%d（回车跳过）: " % len(opts)).strip()
+        except EOFError:
+            raw = ""
+        answers.append(int(raw) - 1 if raw.isdigit() and 1 <= int(raw) <= len(opts) else -1)
+
+    passed, correct, details = focus_mod.grade_answers(qs, answers, ratio)
+    print("\n结果：答对 %d / %d" % (correct, len(qs)))
+    for d in details:
+        if not d["ok"]:
+            print("   ✗ %s → 正确答案：%s" % (d["q"], (qs[0].get("options") or [""])[d["answer"]]
+                                            if d["answer"] < len(qs[0].get("options") or []) else d["answer"]))
+            if d.get("explain"):
+                print("     %s" % d["explain"])
+
+    if not passed:
+        print("\n未通过，不放行。再来一次：python -m tvops focus unlock")
+        return 3
+
+    client = _adb(args)
+    res = focus_mod.unlock(client, pol, args.minutes or pol["unlock_minutes"],
+                           focus_mod.load_state(state_path), state_path)
+    if not res["ok"]:
+        print("\n⛔ %s" % (res.get("error") or "解锁失败"))
+        return 3
+    print("\n✅ 已放行到 %s" % res["unlock_until"][11:16])
+    return 0
+
+
+def _focus_serve(args) -> int:
+    pol, state_path, _ = _focus_load(args)
+    if not pol:
+        return 2
+    client = _adb(args)
+    focus_web.serve(client, pol, state_path, port=args.port, bind=args.bind or "")
+    return 0
+
+
+def _focus_watch(args) -> int:
+    pol, state_path, _ = _focus_load(args)
+    if not pol:
+        return 2
+    client = _adb(args)
+    interval = max(5, int(args.interval))
+    print("Focus 守护：每 %d 秒检查一次，Ctrl+C 结束" % interval)
+    last_reason = ""
+    try:
+        while True:
+            now = datetime.datetime.now()
+            st = focus_mod.roll_day(focus_mod.load_state(state_path), now)
+            d = focus_mod.decide(pol, st, now)
+
+            if d.allowed and d.counting:
+                st["used_seconds"] = int(st.get("used_seconds", 0)) + interval
+                focus_mod.save_state(st, state_path)
+
+            if not d.allowed and st.get("phase") != focus_mod.PHASE_LOCKED:
+                print("[%s] %s → 上锁" % (now.strftime("%H:%M:%S"), d.reason))
+                focus_mod.lock(client, pol, state_path=state_path)
+                st = focus_mod.load_state(state_path)
+                focus_mod.mark_locked(st, state_path, d.reason)
+            elif d.allowed and st.get("phase") == focus_mod.PHASE_LOCKED:
+                st["phase"] = focus_mod.PHASE_UNLOCKED
+                focus_mod.save_state(st, state_path)
+
+            if d.reason != last_reason:
+                print("[%s] %s（%s）" % (now.strftime("%H:%M:%S"), d.reason, d.detail))
+                last_reason = d.reason
+            time.sleep(interval)
+    except KeyboardInterrupt:
+        st = focus_mod.load_state(state_path)
+        print("\n已停止。当前阶段：%s（已用 %d 分）"
+              % (st.get("phase"), int(st.get("used_seconds", 0)) // 60))
+    return 0
+
+
+def _focus_reset(args) -> int:
+    pol, state_path, _ = _focus_load(args)
+    if not pol:
+        return 2
+    if not args.yes:
+        print("将恢复这些应用（pm enable）：")
+        for p in pol["targets"]:
+            print("   " + p)
+        print("\n并清零今日状态。加 --yes 执行。")
+        return 0
+    client = _adb(args)
+    res = focus_mod.restore_all(client, pol)
+    st = focus_mod.load_state(state_path)
+    st.update({"phase": focus_mod.PHASE_UNLOCKED, "used_seconds": 0,
+               "unlocks_today": 0, "unlock_until": "", "locked_at": "",
+               "last_reason": "reset"})
+    focus_mod.save_state(st, state_path)
+    print("\n✅ 已恢复 %d 个，失败 %d 个" % (len(res["enabled"]), len(res["failed"])))
+    return 0 if res["ok"] else 3
+
+
+def _focus_bank(args) -> int:
+    pol = None
+    policy_path = getattr(args, "policy", None) or FOCUS_POLICY
+    if os.path.exists(policy_path):
+        try:
+            pol = focus_mod.load_policy(policy_path)
+        except (OSError, ValueError):
+            pol = None
+    path = (args.bank or (_focus_bank_path(pol) if pol else "")
+            or os.path.join(ROOT, "profiles", "focus-bank.sample.jsonl"))
+    if not os.path.exists(path):
+        print("❌ 题库不存在：%s" % path)
+        return 2
+    try:
+        items = focus_mod.load_bank(path)
+    except ValueError as e:
+        print("❌ %s" % e)
+        return 2
+    errs = focus_mod.validate_bank(items)
+    print("题库：%s" % path)
+    print("题数：%d" % len(items))
+    if errs:
+        print("发现 %d 个问题：" % len(errs))
+        for e in errs[:20]:
+            print("   - " + e)
+        return 3
+    by_grade = {}
+    for it in items:
+        by_grade[it.get("grade")] = by_grade.get(it.get("grade"), 0) + 1
+    print("年级分布：" + "，".join("%d 年级 %d 题" % (g, c) for g, c in sorted(by_grade.items())))
+    print("✅ 格式正确")
+    return 0
+
+
+def _focus_password(args) -> int:
+    policy_path = getattr(args, "policy", None) or FOCUS_POLICY
+    if not os.path.exists(policy_path):
+        print("❌ 还没有配置：%s" % policy_path)
+        return 2
+    pol = focus_mod.load_policy(policy_path)
+    pw = args.password
+    if not pw:
+        import getpass
+        try:
+            a = getpass.getpass("新的家长密码（4 位以上）：")
+            b = getpass.getpass("再输一次：")
+        except (EOFError, KeyboardInterrupt):
+            print("❌ 非交互环境请用 --password")
+            return 2
+        if a != b:
+            print("❌ 两次输入不一致")
+            return 2
+        pw = a
+    try:
+        pol["password_hash"] = focus_mod.hash_password(pw)
+    except ValueError as e:
+        print("❌ %s" % e)
+        return 2
+    focus_mod.save_policy(pol, policy_path)
+    print("✅ 家长密码已更新")
+    return 0
+
+
+def cmd_focus(args) -> int:
+    table = {
+        "init": _focus_init, "status": _focus_status, "lock": _focus_lock,
+        "unlock": _focus_unlock, "serve": _focus_serve, "watch": _focus_watch,
+        "reset": _focus_reset, "bank": _focus_bank, "password": _focus_password,
+    }
+    fn = table.get(args.action)
+    if not fn:
+        print("未知动作：%s" % args.action)
+        return 2
+    return fn(args)
+
+
 def cmd_install(args) -> int:
     client = _adb(args)
     r = installer.install_apk(client, args.apk, grant=not args.no_grant,
@@ -567,6 +916,24 @@ def build_parser() -> argparse.ArgumentParser:
     rk.add_argument("--reboot-verify", action="store_true",
                     help="装完重启一次，确认 Home 和 ADB 都回来（CVTE 板卡必加）")
     rk.set_defaults(func=cmd_reskin)
+
+    fo = sub.add_parser("focus", help="儿童模式：限时 + 答题解锁（不装 TV 端 App）")
+    fo.add_argument("action", nargs="?", default="status",
+                    choices=["init", "status", "lock", "unlock", "serve",
+                             "watch", "reset", "bank", "password"])
+    fo.add_argument("--policy", help="策略文件，默认 .tvops/focus.json")
+    fo.add_argument("--grade", type=int, default=3, help="孩子年级 1-6（init 用）")
+    fo.add_argument("--name", help="孩子称呼（init 用）")
+    fo.add_argument("--password", help="家长密码（不给则交互输入）")
+    fo.add_argument("--force", action="store_true", help="覆盖已有策略（init 用）")
+    fo.add_argument("--no-device", action="store_true", help="不连设备，只写空配置")
+    fo.add_argument("--yes", action="store_true", help="确认执行 lock / reset")
+    fo.add_argument("--port", type=int, default=8890, help="答题页端口")
+    fo.add_argument("--bind", default="", help="绑定网卡，默认自动取局域网 IP")
+    fo.add_argument("--interval", type=int, default=30, help="watch 检查间隔（秒）")
+    fo.add_argument("--bank", help="题库路径（unlock / bank 用）")
+    fo.add_argument("--minutes", type=int, default=0, help="本次放行分钟数（默认取策略）")
+    fo.set_defaults(func=cmd_focus)
 
     ins = sub.add_parser("install", help="安装任意 APK（非桌面：儿童防沉迷 / 播放器 / 投屏）")
     ins.add_argument("--apk", required=True, help="本地 APK 路径")

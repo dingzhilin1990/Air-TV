@@ -395,5 +395,326 @@ class TestInstallHelper(unittest.TestCase):
             os.remove(p)
 
 
+class TestFocusTime(unittest.TestCase):
+    def test_parse_hhmm(self):
+        from tvops import focus as F
+        self.assertEqual(F.parse_hhmm("16:00"), 960)
+        self.assertEqual(F.parse_hhmm("9:05"), 545)
+        with self.assertRaises(ValueError):
+            F.parse_hhmm("25:00")
+        with self.assertRaises(ValueError):
+            F.parse_hhmm("abc")
+
+    def test_in_window_weekday(self):
+        import datetime
+        from tvops import focus as F
+        win = [{"days": ["thu"], "start": "16:00", "end": "22:00"}]
+        self.assertTrue(F.in_window(win, datetime.datetime(2026, 11, 26, 18, 0)))   # 周四
+        self.assertFalse(F.in_window(win, datetime.datetime(2026, 11, 26, 15, 0)))
+        self.assertFalse(F.in_window(win, datetime.datetime(2026, 11, 27, 18, 0)))  # 周五
+
+    def test_in_window_cross_midnight(self):
+        import datetime
+        from tvops import focus as F
+        win = [{"days": ["thu", "fri"], "start": "22:00", "end": "01:00"}]
+        self.assertTrue(F.in_window(win, datetime.datetime(2026, 11, 26, 23, 30)))
+        self.assertTrue(F.in_window(win, datetime.datetime(2026, 11, 27, 0, 30)))
+
+    def test_next_window_start_is_future(self):
+        import datetime
+        from tvops import focus as F
+        win = [{"days": ["fri"], "start": "16:00", "end": "22:00"}]
+        s = F.next_window_start(win, datetime.datetime(2026, 11, 26, 20, 0))
+        self.assertTrue(s.startswith("11-27"))
+
+
+def _focus_policy(**kw):
+    from tvops import focus as F
+    p = F.default_policy()
+    p["targets"] = ["com.demo.video"]
+    p["windows"] = [{"days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+                     "start": "16:00", "end": "22:00"}]
+    p.update(kw)
+    return p
+
+
+class TestFocusDecision(unittest.TestCase):
+    def test_unlock_until_wins_and_does_not_count(self):
+        import datetime
+        from tvops import focus as F
+        now = datetime.datetime(2026, 11, 26, 18, 0)
+        st = {"day": F.today_str(now), "used_seconds": 999999,
+              "unlock_until": (now + datetime.timedelta(minutes=10)).isoformat()}
+        d = F.decide(_focus_policy(), st, now)
+        self.assertTrue(d.allowed)
+        self.assertFalse(d.counting, "答题换来的时间不该再扣配额")
+
+    def test_budget_exhausted_blocks(self):
+        import datetime
+        from tvops import focus as F
+        now = datetime.datetime(2026, 11, 26, 18, 0)
+        st = {"day": F.today_str(now), "used_seconds": 60 * 60, "unlocks_today": 0}
+        d = F.decide(_focus_policy(), st, now)
+        self.assertFalse(d.allowed)
+        self.assertIn("额度", d.reason)
+
+    def test_unlocks_exhausted_blocks(self):
+        import datetime
+        from tvops import focus as F
+        now = datetime.datetime(2026, 11, 26, 18, 0)
+        st = {"day": F.today_str(now), "used_seconds": 60 * 60, "unlocks_today": 3}
+        d = F.decide(_focus_policy(), st, now)
+        self.assertFalse(d.allowed)
+        self.assertIn("解锁次数", d.reason)
+
+    def test_outside_window_allow(self):
+        import datetime
+        from tvops import focus as F
+        now = datetime.datetime(2026, 11, 26, 9, 0)
+        st = {"day": F.today_str(now), "used_seconds": 0}
+        d = F.decide(_focus_policy(), st, now)
+        self.assertTrue(d.allowed)
+        self.assertFalse(d.counting, "非时段不限制也不计时")
+
+    def test_outside_window_block(self):
+        import datetime
+        from tvops import focus as F
+        now = datetime.datetime(2026, 11, 26, 9, 0)
+        st = {"day": F.today_str(now), "used_seconds": 0}
+        d = F.decide(_focus_policy(outside_window="block"), st, now)
+        self.assertFalse(d.allowed)
+
+    def test_roll_day_resets(self):
+        import datetime
+        from tvops import focus as F
+        st = F.roll_day({"day": "2026-01-01", "used_seconds": 999,
+                         "unlocks_today": 2, "phase": "locked"},
+                        datetime.datetime(2026, 11, 26, 10, 0))
+        self.assertEqual(st["used_seconds"], 0)
+        self.assertEqual(st["unlocks_today"], 0)
+        self.assertEqual(st["phase"], F.PHASE_UNLOCKED)
+
+
+class TestFocusQuiz(unittest.TestCase):
+    def test_pick_filters_by_grade(self):
+        from tvops import focus as F
+        bank = [{"id": "a", "grade": 1}, {"id": "b", "grade": 5}, {"id": "c", "grade": 2}]
+        picked = F.pick_questions(bank, grade=2, count=5)
+        self.assertEqual({q["id"] for q in picked}, {"a", "c"})
+
+    def test_pick_no_duplicates(self):
+        from tvops import focus as F
+        bank = [{"id": str(i), "grade": 1} for i in range(10)]
+        picked = F.pick_questions(bank, grade=1, count=4)
+        self.assertEqual(len({q["id"] for q in picked}), 4)
+
+    def test_grade_pass_and_fail(self):
+        from tvops import focus as F
+        qs = [{"id": "1", "answer": 0}, {"id": "2", "answer": 1}, {"id": "3", "answer": 2}]
+        ok, correct, _ = F.grade_answers(qs, [0, 1, -1], 0.6)
+        self.assertTrue(ok)
+        self.assertEqual(correct, 2)
+        ok2, correct2, _ = F.grade_answers(qs, [0, -1, -1], 0.6)
+        self.assertFalse(ok2)
+        self.assertEqual(correct2, 1)
+
+
+class TestFocusPolicyAndPassword(unittest.TestCase):
+    def test_valid_policy(self):
+        from tvops import focus as F
+        self.assertEqual(F.validate_policy(_focus_policy()), [])
+
+    def test_reject_forbidden_target(self):
+        from tvops import focus as F
+        p = _focus_policy()
+        p["targets"] = ["com.android.systemui"]
+        errs = " ".join(F.validate_policy(p))
+        self.assertIn("硬禁包", errs)
+
+    def test_reject_overlap(self):
+        from tvops import focus as F
+        p = _focus_policy()
+        p["always_allow"] = ["com.demo.video"]
+        errs = " ".join(F.validate_policy(p))
+        self.assertIn("同时在", errs)
+
+    def test_reject_bad_window(self):
+        from tvops import focus as F
+        p = _focus_policy()
+        p["windows"] = [{"days": ["funday"], "start": "9:00", "end": "25:00"}]
+        errs = " ".join(F.validate_policy(p))
+        self.assertIn("HH:MM", errs)
+        self.assertIn("非法星期", errs)
+
+    def test_password_roundtrip(self):
+        from tvops import focus as F
+        h = F.hash_password("2468", iterations=1000)
+        self.assertTrue(F.verify_password("2468", h))
+        self.assertFalse(F.verify_password("1357", h))
+        self.assertFalse(F.verify_password("2468", "garbage"))
+
+    def test_short_password_rejected(self):
+        from tvops import focus as F
+        with self.assertRaises(ValueError):
+            F.hash_password("12")
+
+
+class TestFocusBankAndScope(unittest.TestCase):
+    def test_sample_bank_is_valid(self):
+        from tvops import focus as F
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "profiles", "focus-bank.sample.jsonl")
+        items = F.load_bank(path)
+        self.assertGreaterEqual(len(items), 20)
+        self.assertEqual(F.validate_bank(items), [])
+
+    def test_bank_detects_bad_answer_index(self):
+        from tvops import focus as F
+        items = [{"_line": 1, "id": "x", "grade": 3, "subject": "math",
+                  "q": "1+1", "options": ["1", "2"], "answer": 5}]
+        self.assertTrue(any("answer" in e for e in F.validate_bank(items)))
+
+    def test_refuse_always_allow_and_launcher(self):
+        from tvops import focus as F
+        p = _focus_policy()
+        self.assertTrue(F._refuse("com.demo.video", p) == "")
+        self.assertIn("白名单", F._refuse("com.android.settings", p))
+        self.assertIn("桌面", F._refuse("com.foo.launcher", p))
+        self.assertIn("硬禁包", F._refuse("com.stv.deskplatform", p))
+
+
+class TestFocusWeb(unittest.TestCase):
+    """答题页的路由与 token 保护（真起一个 HTTP 服务，不需要电视）。"""
+
+    def test_requires_token_and_serves_quiz(self):
+        import tempfile
+        import threading
+        import urllib.error
+        import urllib.request
+        from tvops import focus as F, focus_web
+
+        pol = _focus_policy()
+        pol["quiz"]["bank"] = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "profiles", "focus-bank.sample.jsonl")
+        with tempfile.TemporaryDirectory() as d:
+            httpd, tok, _ = focus_web.build_server(
+                FakeAdb({}), pol, os.path.join(d, "focus-state.json"),
+                port=0, bind="127.0.0.1", token="t0k")
+            port = httpd.server_address[1]
+            th = threading.Thread(target=httpd.serve_forever, daemon=True)
+            th.start()
+            try:
+                base = "http://127.0.0.1:%d" % port
+                with urllib.request.urlopen(base + "/?t=t0k", timeout=5) as r:
+                    self.assertIn("开始答题", r.read().decode())
+
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(base + "/", timeout=5)
+                self.assertEqual(ctx.exception.code, 403)
+
+                req = urllib.request.Request(base + "/start?t=t0k", data=b"", method="POST")
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    quiz = r.read().decode()
+                self.assertIn("第 1 / 3 题", quiz)
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
+
+class FakeFocusAdb:
+    """只实现 focus 用到的四条命令，用来验证禁用/启用路径。"""
+
+    def __init__(self, installed, disabled=None):
+        self.installed = list(installed)
+        self.disabled = set(disabled or [])
+        self.calls = []
+
+    def shell(self, cmd, timeout=30):
+        import re as _re
+        self.calls.append(cmd)
+        if "pm list packages -d" in cmd:
+            return "".join("package:%s\n" % p for p in sorted(self.disabled))
+        if cmd.strip() == "pm list packages":
+            return "".join("package:%s\n" % p for p in sorted(self.installed))
+        m = _re.match(r"pm disable-user --user 0 (\S+)", cmd)
+        if m:
+            self.disabled.add(m.group(1))
+            return "Package %s new state: disabled-user" % m.group(1)
+        m = _re.match(r"pm enable (\S+)", cmd)
+        if m:
+            self.disabled.discard(m.group(1))
+            return "Package %s new state: enabled" % m.group(1)
+        return ""
+
+
+class TestFocusEntertainment(unittest.TestCase):
+    """禁用/启用是唯一可能把电视搞得难用的动作，必须逐条钉住。"""
+
+    def _adb(self):
+        return FakeFocusAdb(["com.demo.video", "com.android.permissioncontroller",
+                             "com.demo.game"])
+
+    def test_lock_only_touches_targets_and_skips_dangerous(self):
+        import tempfile
+        from tvops import focus as F
+        pol = _focus_policy()
+        pol["targets"] = ["com.demo.video", "com.android.permissioncontroller",
+                          "com.demo.notinstalled", "com.demo.game"]
+        with tempfile.TemporaryDirectory() as d:
+            adb = self._adb()
+            res = F.lock(adb, pol, logger=lambda *_: None,
+                         state_path=os.path.join(d, "s.json"))
+            self.assertEqual(sorted(res["locked"]), ["com.demo.game", "com.demo.video"])
+            self.assertEqual(adb.disabled, {"com.demo.video", "com.demo.game"})
+            self.assertFalse(any("disable-user" in c and "permissioncontroller" in c
+                                 for c in adb.calls),
+                             "硬禁包不能下发任何禁用命令")
+            reasons = " ".join(r for _, r in res["skipped"])
+            self.assertIn("硬禁包", reasons)
+            self.assertIn("未安装", reasons)
+
+    def test_unlock_enables_and_counts_once(self):
+        import tempfile
+        from tvops import focus as F
+        pol = _focus_policy()
+        pol["targets"] = ["com.demo.video"]
+        with tempfile.TemporaryDirectory() as d:
+            state_path = os.path.join(d, "s.json")
+            adb = FakeFocusAdb(["com.demo.video"], disabled={"com.demo.video"})
+            st = {"day": F.today_str(), "used_seconds": 0, "unlocks_today": 0}
+            res = F.unlock(adb, pol, 20, st, state_path, logger=lambda *_: None)
+            self.assertTrue(res["ok"])
+            self.assertEqual(adb.disabled, set())
+            saved = F.load_state(state_path)
+            self.assertEqual(saved["unlocks_today"], 1)
+            self.assertTrue(saved["unlock_until"])
+
+    def test_unlock_respects_daily_limit(self):
+        import tempfile
+        from tvops import focus as F
+        pol = _focus_policy()
+        pol["targets"] = ["com.demo.video"]
+        pol["max_unlocks_per_day"] = 2
+        with tempfile.TemporaryDirectory() as d:
+            adb = FakeFocusAdb(["com.demo.video"], disabled={"com.demo.video"})
+            st = {"day": F.today_str(), "used_seconds": 0, "unlocks_today": 2}
+            res = F.unlock(adb, pol, 20, st, os.path.join(d, "s.json"),
+                           logger=lambda *_: None)
+            self.assertFalse(res["ok"])
+            self.assertIn("次数", str(res.get("error")))
+            self.assertEqual(adb.disabled, {"com.demo.video"}, "超限时不能放行")
+
+    def test_restore_all_enables_everything_disabled(self):
+        from tvops import focus as F
+        pol = _focus_policy()
+        pol["targets"] = ["com.demo.video", "com.demo.game"]
+        adb = FakeFocusAdb(["com.demo.video", "com.demo.game"],
+                           disabled={"com.demo.video", "com.demo.game"})
+        res = F.restore_all(adb, pol, logger=lambda *_: None)
+        self.assertTrue(res["ok"])
+        self.assertEqual(adb.disabled, set())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

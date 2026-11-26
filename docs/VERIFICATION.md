@@ -45,7 +45,7 @@
 
 ## 2. 离线验证（不需要设备）
 
-`tests/test_smoke.py`，**49 项**，全部通过：
+`tests/test_smoke.py`，**76 项**，全部通过：
 
 | 模块 | 覆盖点 |
 |---|---|
@@ -55,6 +55,8 @@
 | `sigcheck` | 指纹解析、四种裁决、记录后复验、上游换密钥被识别为 changed |
 | `handover` | 代理残留判为硬失败、有残留时拒绝关 ADB、dry-run 不写入 |
 | `install` | 五种失败码翻译、缺文件/非 APK 拒绝 |
+| `focus` | 时段判定（含跨零点）、配额/解锁次数/放行期优先级、跨天重置、按年级抽题不重复、判分、密码哈希、策略校验（硬禁包/重叠/非法时间）、题库校验 |
+| `focus_web` | 真起 HTTP 服务：无 token 返回 403、带 token 出首页、POST /start 跳转到第 1 题 |
 | `dns` | AdGuard / hosts / router / json 四种格式、禁拦域名不生成规则 |
 | `model` | DeviceProfile slug、未知字段容错 |
 
@@ -72,6 +74,9 @@
 | **`sigcheck` 在真机的指纹格式** | 只按 `PackageSignatures{[hash]}` 解析，不同 ROM 排版可能有差异 |
 | **`handover --close-adb`** | 未真机执行（关掉就无法远程复核，需要人在电视旁） |
 | **`install`（通用 APK 安装）** | 失败码翻译已测，但**未真机装过任何 APK** |
+| **`focus lock/unlock`（儿童模式）** | 判定与路由已测，**未在真机上禁用/启用过任何应用** |
+| **`focus watch` 长时间运行** | 未跑过 24 小时，内存与状态漂移未知 |
+| **手机答题页真机体验** | 只在 127.0.0.1 上验证过路由；手机浏览器渲染与手感未验证 |
 | **CVTE 板卡的 `--reboot-verify`** | 无 CVTE 设备 |
 | `apply --batch` 的自动回滚分支 | 代码写了，**从未触发过**（没遇到健康检查失败） |
 | `guard --heal` | 未在真机执行 |

@@ -107,6 +107,7 @@ tvops proxy revert                             # 用完立刻清（否则电视�
 | 三色风险分级 | ⚠️ | ❌ | ✅ | ❌ | ✅ |
 | 批量禁用 / 分批执行 | ✅ | ❌ | ✅ | ❌ | ✅ |
 | 任意 APK 安装（非桌面）+ 失败码翻译 | ✅ install.sh | ❌ | ⚠️ | ❌ | ✅ |
+| **儿童模式（限时 + 答题解锁，不装 TV 端 App）** | ❌ | ❌ | ❌ | ❌ | **✅ ★** |
 | 快照 + 一键还原 | ✅ | ✅ | ⚠️ | ✅ | ✅ |
 | 干净启动器 | ✅ 自研 | ✅ 自研 | ❌ | ✅ | 🔗 集成 |
 | 航拍 / 本地视频屏保 | ❌ | ✅ | ❌ | ❌ | 🔗 集成 |
@@ -166,6 +167,18 @@ python -m tvops handover --close-adb --yes   # 关掉之后就不能远程操作
 > 只有"禁用不管用"时才加 `--action uninstall`。它更彻底，但还原要装回 APK，
 > 且会生成 `/data/app` 副本——这是乐视崩溃循环的成因（见 `docs/SAFETY.md` 第 4 节）。
 
+### 管住看电视（可选，儿童模式）
+
+```bash
+python -m tvops focus init --grade 3     # 扫出娱乐应用 + 设家长密码
+python -m tvops focus status             # 先看判定符不符合预期
+python -m tvops focus serve              # 起答题页，手机同一 Wi-Fi 打开
+python -m tvops focus watch              # 另开窗口常驻：到点自动上锁
+```
+
+不装电视端 App，全靠 `pm disable-user` / `pm enable`。代价说清楚：
+**电脑要开着**，且**视频会被中断**而不是"弹题"。边界与验收见 [`docs/FOCUS.md`](docs/FOCUS.md)。
+
 ### 装一个非桌面的 App
 
 ```bash
@@ -211,6 +224,7 @@ tvops/
 │   ├── SAFETY.md           # 安全模型、禁卸清单、防变砖
 │   ├── ONBOARDING.md       # 从零到验收：上手 + 三层验收 + 一键撤销
 │   ├── ADB-ENABLE.md       # ADB 开启指南（含入口被隐藏时的 9 种路径）
+│   ├── FOCUS.md            # 儿童模式：限时 + 答题解锁（不装 TV 端 App）
 │   ├── VERIFICATION.md     # 验证范围：哪些真机测过、哪些没有
 │   ├── REFACTOR-PLAN.md    # 架构重构 v2：适配器层 / 工作流 / 模块划分
 │   ├── ROADMAP.md          # 路线图
@@ -239,6 +253,8 @@ tvops/
 │   ├── adbguide.py         # ADB 开启指南与救援通道
 │   ├── sigcheck.py         # 签名指纹：防上游换密钥 / 防换包
 │   ├── install.py          # 通用 APK 安装 + 失败码翻译
+│   ├── focus.py            # 儿童模式：时段/配额判定、题库、上锁与解锁
+│   ├── focus_web.py        # 手机答题页（局域网 HTTP，token + Host 校验）
 │   ├── handover.py         # 收尾：残留检查，必要时关 ADB
 │   ├── adapters/
 │   │   └── launcher.py     # 桌面适配器（元数据驱动，9 个项目统一接入）
@@ -246,6 +262,8 @@ tvops/
 │       └── reskin.py       # 换桌面：装 → 签名核对 → 设 Home → 复核 → 重启复验
 ├── profiles/
 │   ├── launchers.json      # 9 个桌面/工具项目的元数据
+│   ├── focus.sample.json   # 儿童模式示例策略
+│   ├── focus-bank.sample.jsonl # 示例题库（24 题，自写）
 │   ├── letv-f55.json
 │   ├── xiaomi-mitv4a.json
 │   └── generic-androidtv.json
@@ -274,7 +292,7 @@ tvops/
 |---|---|
 | **真机验证** | 乐视 F55（EUI 8.0 / Android 6）：`probe` / `scan` / `verify` / `restore` / `guard` / `proxy` ✅；`apply` 仅验证单包，分批+回滚未端到端跑完 |
 | **真机验证** | 小米 4A（Android 6.0.1）：`probe` / `scan` ✅；`apply` 未执行 |
-| **离线测试** | `tests/test_smoke.py` 49 项全通过（分级、分批、disable 语义、签名指纹、收尾守卫、安装失败码） |
+| **离线测试** | `tests/test_smoke.py` 76 项全通过（分级、分批、disable 语义、签名指纹、收尾守卫、安装失败码、儿童模式判定与禁用路径、答题页路由） |
 | **未验证** | 通用 profile、TCL/海信/创维/索尼等品牌、`apply` 自动回滚分支、`guard --heal`、手机端 |
 
 完整清单与**失败项**（如乐视开机广告未消除）见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。
