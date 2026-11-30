@@ -73,6 +73,37 @@
       "notes": "仅 Android 9+。Guard 不声明 HOME，靠前台守护——TCL 固件只接受自家签名的 HOME 声明，必须用 Guard"
     },
     {
+      "key": "quiet-tv",
+      "name": "Quiet TV",
+      "type": "launcher",
+      "repo": "https://github.com/BeatsAD/quiet-tv",
+      "releases_page": "https://github.com/BeatsAD/quiet-tv/releases",
+      "package": "",
+      "min_sdk": 21,
+      "max_sdk": 0,
+      "variants": {
+        "standard": {
+          "url": "https://github.com/BeatsAD/quiet-tv/releases/download/v2.1.4/QuietTV_2.1.4-10532_Android5.0AndAbove_Test.apk",
+          "sha256": "a8035b21849f40c0c26f077dd3c6ec5b5cf07276c62f52d0536eb4e8dd3714b1"
+        },
+        "legacy19": {
+          "url": "https://github.com/BeatsAD/quiet-tv/releases/download/v2.1.4/QuietTV_2.1.4-10534_Android4.4_Test.apk",
+          "sha256": "42510217c0d9822a0beec87a6ed57da0ee603063b417ee22c60e6f140d34bb95",
+          "min_sdk": 19
+        },
+        "legacy14": {
+          "url": "https://github.com/BeatsAD/quiet-tv/releases/download/v2.1.4/QuietTV_2.1.4-10533_Android4.0-4.4_Test.apk",
+          "sha256": "65a4f2e560178c74395e2ad694d0928ae42c30472c006847534c64504b80c12b",
+          "min_sdk": 14
+        }
+      },
+      "home_guard": true,
+      "requires": [
+        "HOME 声明（或 relay 变体）"
+      ],
+      "notes": "国内机型适配版（基于 CleanYourTV）。包名随构建变化：home.quiet.tv / com.coocaa.quiettv（酷开） / com.ts.launcher（小米），安装后反查。含 HOME 中转、手机扫码设置、应用内儿童模式"
+    },
+    {
       "key": "tvhome-zh",
       "name": "tvhome-zh",
       "type": "launcher",

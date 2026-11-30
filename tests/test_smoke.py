@@ -583,6 +583,29 @@ class TestFocusBankAndScope(unittest.TestCase):
         self.assertIn("硬禁包", F._refuse("com.stv.deskplatform", p))
 
 
+class TestReskinPreflight(unittest.TestCase):
+    """厂商 HOME 限制的识别（不连设备）。"""
+
+    def _adb(self, packages):
+        return FakeAdb({
+            "pm list packages": "".join("package:%s\n" % p for p in packages),
+            "resolve-activity": "com.example.launcher/.Home",
+            "dumpsys wifi": "",
+            "dumpsys activity activities": "",
+        })
+
+    def test_detects_vendor_home_risk(self):
+        from tvops.workflows import reskin
+        pf = reskin.preflight(self._adb([
+            "com.coocaa.tv", "com.tcl.tv", "com.mitv.tvhome", "com.android.systemui"]))
+        self.assertEqual(pf["vendor_home_risky"], ["创维/酷开", "TCL", "小米"])
+
+    def test_no_vendor_risk_on_plain_android(self):
+        from tvops.workflows import reskin
+        pf = reskin.preflight(self._adb(["com.android.systemui", "org.example.app"]))
+        self.assertEqual(pf["vendor_home_risky"], [])
+
+
 class TestFocusWeb(unittest.TestCase):
     """答题页的路由与 token 保护（真起一个 HTTP 服务，不需要电视）。"""
 

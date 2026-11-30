@@ -59,12 +59,23 @@ def preflight(adb) -> Dict[str, object]:
     pkgs = installed_packages(adb)
     cvte = sorted(p for p in pkgs if p.startswith("com.cvte."))
     wifi_line = adb.shell("dumpsys wifi | grep cname=", 40)
+
+    # 哪些厂商固件对第三方桌面的 HOME 声明有额外限制（需 relay / shim）
+    vendor: List[str] = []
+    if any(p.startswith(("com.coocaa.", "com.skyworth.")) for p in pkgs):
+        vendor.append("创维/酷开")
+    if any(p.startswith(("com.tcl.", "com.tcltv.")) for p in pkgs):
+        vendor.append("TCL")
+    if any(p.startswith(("com.mitv.", "com.xiaomi.", "com.miui.")) for p in pkgs):
+        vendor.append("小米")
+
     return {
         "home": current_home(adb),
         "home_owner": home_owner(adb),
         "is_cvte": bool(cvte),
         "cvte_packages": cvte[:6],
         "setupwraith_owns_wifi": "setupwraith" in wifi_line,
+        "vendor_home_risky": vendor,
         "package_count": len(pkgs),
     }
 
@@ -206,6 +217,11 @@ def run(adb, key: str, variant: str = "", dry_run: bool = False,
         logger("     规则：保留 com.cvte.tv.launcher.* 不动；换桌面后必须重启复验 Home + ADB。")
     if pf["setupwraith_owns_wifi"]:
         logger("  ⚠️ setupwraith 持有已保存的 Wi-Fi：禁用它会同时失去 Wi-Fi 和 ADB。")
+    if pf["vendor_home_risky"]:
+        logger("  ⚠️ 检测到 %s：第三方桌面可能无法接管实体 HOME 键。"
+               % " / ".join(pf["vendor_home_risky"]))
+        logger("     这类机型通常要用桌面自带的 HOME 中转（relay）或厂商 shim；"
+               "否则按 HOME 会回到原桌面。见 docs/knowledge/launcher-home-shims.md")
     if pf["home_owner"]:
         logger("  当前前台: %s" % pf["home_owner"])
 

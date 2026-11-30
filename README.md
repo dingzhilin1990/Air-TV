@@ -238,6 +238,8 @@ tvops/
 │       ├── cleanyourtv-notes.md # CleanYourTV 调研：disable-first / Home guard / 收尾关 ADB
 │       ├── smarttube-notes.md  # SmartTube 调研：四层去广告 / 签名指纹 / 自更新边界
 │       ├── pohw-notes.md       # PoHW 调研：电视端 App 的三条硬约束（权限撤销/被杀/无 API）
+│       ├── quiet-tv-notes.md   # Quiet TV 调研：桌面层 vs 运维层、两套儿童模式对比
+│       ├── launcher-home-shims.md # 第三方桌面接管 HOME 的三种解法（set-home/Guard/shim）
 │       └── letv-f55.md         # 机型档案
 ├── tvops/
 │   ├── cli.py              # 命令入口
@@ -258,11 +260,11 @@ tvops/
 │   ├── focus_web.py        # 手机答题页（局域网 HTTP，token + Host 校验）
 │   ├── handover.py         # 收尾：残留检查，必要时关 ADB
 │   ├── adapters/
-│   │   └── launcher.py     # 桌面适配器（元数据驱动，9 个项目统一接入）
+│   │   └── launcher.py     # 桌面适配器（元数据驱动，10 个项目统一接入）
 │   └── workflows/
 │       └── reskin.py       # 换桌面：装 → 签名核对 → 设 Home → 复核 → 重启复验
 ├── profiles/
-│   ├── launchers.json      # 9 个桌面/工具项目的元数据
+│   ├── launchers.json      # 10 个桌面/工具项目的元数据
 │   ├── focus.sample.json   # 儿童模式示例策略
 │   ├── focus-bank.sample.jsonl # 示例题库（24 题，自写）
 │   ├── letv-f55.json
@@ -293,7 +295,7 @@ tvops/
 |---|---|
 | **真机验证** | 乐视 F55（EUI 8.0 / Android 6）：`probe` / `scan` / `verify` / `restore` / `guard` / `proxy` ✅；`apply` 仅验证单包，分批+回滚未端到端跑完 |
 | **真机验证** | 小米 4A（Android 6.0.1）：`probe` / `scan` ✅；`apply` 未执行 |
-| **离线测试** | `tests/test_smoke.py` 79 项全通过（分级、分批、disable 语义、签名指纹、收尾守卫、安装失败码、儿童模式判定与禁用路径、答题页路由、真机自检逻辑） |
+| **离线测试** | `tests/test_smoke.py` 81 项全通过（分级、分批、disable 语义、签名指纹、收尾守卫、安装失败码、儿童模式判定与禁用路径、答题页路由、真机自检、厂商 HOME 风险识别） |
 | **未验证** | 通用 profile、TCL/海信/创维/索尼等品牌、`apply` 自动回滚分支、`guard --heal`、手机端 |
 
 完整清单与**失败项**（如乐视开机广告未消除）见 [`docs/VERIFICATION.md`](docs/VERIFICATION.md)。
@@ -333,5 +335,9 @@ MIT。设计与包清单参考并致谢：
 - [jagerzhang/PoHW](https://github.com/jagerzhang/PoHW) — **电视端常驻 App 的三条硬约束**
   （悬浮窗权限重启后被撤销、后台被杀、无强制暂停 API）。仅借鉴其踩坑记录，未使用代码或题库；
   见 [`docs/knowledge/pohw-notes.md`](docs/knowledge/pohw-notes.md)
+- [BeatsAD/quiet-tv](https://github.com/BeatsAD/quiet-tv) — **厂商 HOME 限制的三种解法**
+  （`home-proxy` / `coocaa-home-shim` / `xiaomi-home-helper` / relay 构建），以及"儿童模式属于桌面标配"
+  的产品判断。已加入桌面注册表并钉 sha256；仅借鉴工程认知，未使用其代码或素材，
+  见 [`docs/knowledge/quiet-tv-notes.md`](docs/knowledge/quiet-tv-notes.md)
 
 本仓库不含任何厂商固件或 APK，仅使用电视自身开放的调试接口。

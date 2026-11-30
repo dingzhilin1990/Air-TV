@@ -45,7 +45,7 @@
 
 ## 2. 离线验证（不需要设备）
 
-`tests/test_smoke.py`，**79 项**，全部通过：
+`tests/test_smoke.py`，**81 项**，全部通过：
 
 | 模块 | 覆盖点 |
 |---|---|
@@ -57,6 +57,7 @@
 | `install` | 五种失败码翻译、缺文件/非 APK 拒绝 |
 | `focus` | 时段判定（含跨零点）、配额/解锁次数/放行期优先级、跨天重置、按年级抽题不重复、判分、密码哈希、策略校验（硬禁包/重叠/非法时间）、题库校验 |
 | `focus_web` | 真起 HTTP 服务：无 token 返回 403、带 token 出首页、POST /start 跳转到第 1 题 |
+| `reskin.preflight` | 厂商 HOME 风险识别（创维/酷开、TCL、小米），纯 Android 机型不误报 |
 | `dns` | AdGuard / hosts / router / json 四种格式、禁拦域名不生成规则 |
 | `model` | DeviceProfile slug、未知字段容错 |
 
