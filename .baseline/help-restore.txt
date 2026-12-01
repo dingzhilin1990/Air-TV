@@ -1,0 +1,9 @@
+usage: tvops restore [-h] [--last] [--snapshot SNAPSHOT] [--preview]
+                     [--dry-run]
+
+options:
+  -h, --help           show this help message and exit
+  --last
+  --snapshot SNAPSHOT  快照路径或 ID
+  --preview            只预览将影响哪些包，不执行
+  --dry-run

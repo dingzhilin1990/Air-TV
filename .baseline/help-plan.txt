@@ -1,0 +1,11 @@
+usage: tvops plan [-h] [--profile PROFILE] [--batch BATCH] [--include-yellow]
+                  [--force] [--execute] [-o OUTPUT]
+
+options:
+  -h, --help           show this help message and exit
+  --profile PROFILE    机型 profile（JSON）
+  --batch BATCH        每批包数，默认 5
+  --include-yellow     包含黄色（功能类）包
+  --force              包含红色（高风险）包
+  --execute            生成可执行计划（非 dry-run）
+  -o, --output OUTPUT  计划保存路径

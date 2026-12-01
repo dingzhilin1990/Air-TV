@@ -1,22 +1,3 @@
-"""Focus（儿童模式）：按策略限制娱乐类 App，答题解锁。
-
-设计取向
---------
-思想来自 PoHW（答题才放行），但**代码与题库全部自写**，不复制其任何实现。
-两者形态不同，这是有意的：
-
-    PoHW  装一个电视端 App，用悬浮窗盖在视频上答题
-    我们  不装任何 TV 端 App：到点直接禁用娱乐包（视频会被杀掉），
-          答题在手机浏览器里做，通过后 `pm enable` 放行 N 分钟
-
-为什么不装 TV 端 App：我们没有 Android 构建链，装了也无法验证；
-而且 PoHW 的实测已经证明这条路有三个硬约束（悬浮窗权限重启后被撤销、
-后台被杀、无法暂停第三方播放器），见 knowledge/pohw-notes.md。
-
-代价要说清楚：做不到"视频中途弹题"，只能"到点踢出"。这是能力边界，不是 bug。
-
-所有动作都是 `pm disable-user` / `pm enable`，与 apply 同一套语义：可逆、不产生副本。
-"""
 from __future__ import annotations
 
 import datetime
@@ -50,7 +31,6 @@ DEFAULT_STATE = {
     "last_reason": "",
 }
 
-
 # ---------------- 时间与时段 ----------------
 
 def parse_hhmm(text: str) -> int:
@@ -59,7 +39,6 @@ def parse_hhmm(text: str) -> int:
     if not m:
         raise ValueError("时间格式应为 HH:MM，收到 %r" % text)
     return int(m.group(1)) * 60 + int(m.group(2))
-
 
 def in_window(windows: List[Dict], now: datetime.datetime) -> bool:
     """now 是否落在任一允许时段内。支持跨零点（如 21:00-23:30 不跨；22:00-01:00 跨）。"""
@@ -84,7 +63,6 @@ def in_window(windows: List[Dict], now: datetime.datetime) -> bool:
                 return True
     return False
 
-
 def next_window_start(windows: List[Dict], now: datetime.datetime) -> str:
     """下一次进入时段的时间（人类可读）。算不出来返回空串。"""
     best = None
@@ -103,7 +81,6 @@ def next_window_start(windows: List[Dict], now: datetime.datetime) -> str:
             if candidate > now and (best is None or candidate < best):
                 best = candidate
     return best.strftime("%m-%d %H:%M") if best else ""
-
 
 # ---------------- 策略 ----------------
 
@@ -133,7 +110,6 @@ def default_policy() -> Dict:
         "outside_window": "allow",
         "password_hash": "",
     }
-
 
 def validate_policy(policy: Dict) -> List[str]:
     """返回问题列表；空列表表示可用。"""
@@ -215,17 +191,14 @@ def validate_policy(policy: Dict) -> List[str]:
 
     return errors
 
-
 def load_policy(path: str) -> Dict:
     with open(path, encoding="utf-8") as f:
         return json.load(f)
-
 
 def save_policy(policy: Dict, path: str) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(policy, f, ensure_ascii=False, indent=2)
-
 
 # ---------------- 密码 ----------------
 
@@ -236,7 +209,6 @@ def hash_password(password: str, iterations: int = 200_000) -> str:
     salt = secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), iterations)
     return "pbkdf2_sha256$%d$%s$%s" % (iterations, salt, dk.hex())
-
 
 def verify_password(password: str, stored: str) -> bool:
     if not stored:
@@ -251,12 +223,10 @@ def verify_password(password: str, stored: str) -> bool:
     except (ValueError, TypeError):
         return False
 
-
 # ---------------- 状态 ----------------
 
 def today_str(now: Optional[datetime.datetime] = None) -> str:
     return (now or datetime.datetime.now()).strftime("%Y-%m-%d")
-
 
 def load_state(path: str) -> Dict:
     state = dict(DEFAULT_STATE)
@@ -267,7 +237,6 @@ def load_state(path: str) -> Dict:
         pass
     return state
 
-
 def save_state(state: Dict, path: str) -> bool:
     try:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -276,7 +245,6 @@ def save_state(state: Dict, path: str) -> bool:
         return True
     except OSError:
         return False
-
 
 def roll_day(state: Dict, now: datetime.datetime) -> Dict:
     """跨天重置当日用量。"""
@@ -290,7 +258,6 @@ def roll_day(state: Dict, now: datetime.datetime) -> Dict:
         state["locked_at"] = ""
     return state
 
-
 def log_event(path: str, event: str, **fields) -> None:
     """追加一行审计日志。失败静默（不影响主流程）。"""
     try:
@@ -302,7 +269,6 @@ def log_event(path: str, event: str, **fields) -> None:
     except OSError:
         pass
 
-
 # ---------------- 决策 ----------------
 
 @dataclass
@@ -313,7 +279,6 @@ class Decision:
     remaining_seconds: int = 0
     unlock_until: str = ""
     detail: str = ""
-
 
 def decide(policy: Dict, state: Dict, now: Optional[datetime.datetime] = None) -> Decision:
     """纯函数：给定策略与状态，判断"现在该不该放行"。"""
@@ -369,11 +334,9 @@ def decide(policy: Dict, state: Dict, now: Optional[datetime.datetime] = None) -
     return Decision(True, "额度内", counting=True, remaining_seconds=remaining,
                     detail="剩余 %d 分钟" % (remaining // 60))
 
-
 # ---------------- 题库 ----------------
 
 BANK_FIELDS = ("id", "grade", "subject", "q", "options", "answer")
-
 
 def load_bank(path: str) -> List[Dict]:
     items: List[Dict] = []
@@ -389,7 +352,6 @@ def load_bank(path: str) -> List[Dict]:
             obj["_line"] = lineno
             items.append(obj)
     return items
-
 
 def validate_bank(items: List[Dict]) -> List[str]:
     errors: List[str] = []
@@ -416,7 +378,6 @@ def validate_bank(items: List[Dict]) -> List[str]:
         seen.add(i)
     return errors
 
-
 def pick_questions(bank: List[Dict], grade: int, count: int,
                    rng: Optional[random.Random] = None) -> List[Dict]:
     """按年级上限抽题（只抽 <= 孩子年级的）。不够时用全部可用题。"""
@@ -426,7 +387,6 @@ def pick_questions(bank: List[Dict], grade: int, count: int,
         pool = list(bank)
     rng.shuffle(pool)
     return pool[:max(1, count)]
-
 
 def grade_answers(questions: List[Dict], answers: List[int],
                   pass_ratio: float) -> Tuple[bool, int, List[Dict]]:
@@ -449,7 +409,6 @@ def grade_answers(questions: List[Dict], answers: List[int],
     need = max(1, int(round(len(questions) * pass_ratio)))
     return correct >= need, correct, details
 
-
 # ---------------- 设备动作 ----------------
 
 def _installed(adb) -> set:
@@ -457,12 +416,10 @@ def _installed(adb) -> set:
     return {line.split(":", 1)[1].strip()
             for line in out.splitlines() if line.startswith("package:")}
 
-
 def _disabled(adb) -> set:
     out = adb.shell("pm list packages -d", 60)
     return {line.split(":", 1)[1].strip()
             for line in out.splitlines() if line.startswith("package:")}
-
 
 def _refuse(pkg: str, policy: Dict) -> str:
     """返回拒绝原因；空串表示可以操作。"""
@@ -476,7 +433,6 @@ def _refuse(pkg: str, policy: Dict) -> str:
     if "launcher" in pkg.lower() or "deskplatform" in pkg.lower():
         return "疑似桌面，不参与限制"
     return ""
-
 
 def lock(adb, policy: Dict, logger=print, state_path: str = "") -> Dict:
     """禁用 targets 里已安装且未被禁用的包。"""
@@ -510,7 +466,6 @@ def lock(adb, policy: Dict, logger=print, state_path: str = "") -> Dict:
         log_event(os.path.join(os.path.dirname(state_path), "focus-log.jsonl"),
                   "lock", locked=result["locked"], failed=len(result["failed"]))
     return result
-
 
 def unlock(adb, policy: Dict, minutes: int, state: Dict, state_path: str,
            logger=print) -> Dict:
@@ -556,7 +511,6 @@ def unlock(adb, policy: Dict, minutes: int, state: Dict, state_path: str,
               "unlock", minutes=minutes, enabled=result["enabled"])
     return result
 
-
 def mark_locked(state: Dict, state_path: str, reason: str) -> None:
     state["phase"] = PHASE_LOCKED
     state["locked_at"] = datetime.datetime.now().isoformat(timespec="seconds")
@@ -565,7 +519,6 @@ def mark_locked(state: Dict, state_path: str, reason: str) -> None:
     save_state(state, state_path)
     log_event(os.path.join(os.path.dirname(state_path), "focus-log.jsonl"),
               "lock_reason", reason=reason)
-
 
 def restore_all(adb, policy: Dict, logger=print) -> Dict:
     """无条件恢复 targets（不需要密码，但要 --yes）。"""
@@ -582,14 +535,8 @@ def restore_all(adb, policy: Dict, logger=print) -> Dict:
             failed.append((pkg, out.splitlines()[0][:80] if out.strip() else "无输出"))
     return {"ok": not failed, "enabled": done, "failed": failed}
 
-
 def selftest(adb, policy: Dict, target: str = "", logger=print,
              state_path: str = "") -> Dict:
-    """在真机上验证"禁用 → 生效 → 恢复"这条最危险的链路。
-
-    只动一个包，且无论中间成败都会尝试恢复。用于回答一个具体问题：
-    **这台电视禁用娱乐 App 之后，桌面和系统还正常吗？**
-    """
     checks: List[Dict] = []
 
     def add(name: str, passed: bool, detail: str = "") -> None:
@@ -650,7 +597,6 @@ def selftest(adb, policy: Dict, target: str = "", logger=print,
     log_event(os.path.join(log_dir, "focus-log.jsonl"), "selftest",
               target=chosen, ok=ok)
     return {"ok": ok, "target": chosen, "checks": checks, "error": "" if ok else "有检查未通过"}
-
 
 def suggest_targets(adb) -> List[Tuple[str, str]]:
     """从已安装应用里挑出"娱乐类"候选，给 init 用。返回 [(包名, 依据)]。"""

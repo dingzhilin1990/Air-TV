@@ -1,18 +1,3 @@
-"""快照与还原。
-
-两种还原路径，按包的当前状态自动选：
-
-A. 包还在、只是被禁用（disable 模式，默认）
-       pm enable <pkg>              ← 一步到位，无副本、无风险
-
-B. 包已被卸载（uninstall 模式）
-       pm install -r --user 0 <系统APK>   装回
-       pm uninstall <pkg>                 删掉刚生成的 /data/app 副本
-   少了第 ② 步，副本缺 oat/lib，会崩溃循环。
-
-注意：包被 disable 后 `pm path` 仍然有输出，所以**不能**用
-「路径存在」判断「已还原」——必须单独查禁用列表。
-"""
 from __future__ import annotations
 
 import datetime
@@ -24,7 +9,6 @@ from . import recon
 from .adb import Adb
 from .model import DeviceProfile, PackageEntry
 
-
 def disabled_packages(adb: Adb) -> Set[str]:
     """当前被禁用的包集合。`pm list packages -d` 从 Android 4.4 起可用。"""
     out = adb.shell("pm list packages -d", 60)
@@ -35,24 +19,16 @@ def disabled_packages(adb: Adb) -> Set[str]:
             result.add(line.split(":", 1)[1].strip())
     return result
 
-
 def _dir(out_dir: str) -> str:
     os.makedirs(out_dir, exist_ok=True)
     return out_dir
 
-
 def _mirror(local_path: str, adb: Adb) -> bool:
-    """把快照复制一份到电视 /sdcard/.tvops/。
-
-    借鉴 Free My TV「关闭状态表存在 TV 侧」的做法：换一台电脑、或本地
-    .tvops 目录丢了，仍能从电视把快照拉回来。
-    """
     try:
         adb.shell("mkdir -p /sdcard/.tvops", 20)
         return adb.push(local_path, "/sdcard/.tvops/" + os.path.basename(local_path))
     except Exception:
         return False
-
 
 def create(adb: Adb, profile: DeviceProfile, entries: List[PackageEntry],
            out_dir: str = ".tvops", mirror: bool = False) -> str:
@@ -75,7 +51,6 @@ def create(adb: Adb, profile: DeviceProfile, entries: List[PackageEntry],
         _mirror(path, adb)
     return path
 
-
 def list_all(out_dir: str = ".tvops") -> List[Dict]:
     out = []
     if not os.path.isdir(out_dir):
@@ -92,25 +67,16 @@ def list_all(out_dir: str = ".tvops") -> List[Dict]:
                 continue
     return out
 
-
 def latest_path(out_dir: str = ".tvops") -> str:
     items = list_all(out_dir)
     return items[-1]["path"] if items else ""
-
 
 def load(path: str) -> Dict:
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 
-
 def preview(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None,
             disabled: Optional[Set[str]] = None) -> List[Dict]:
-    """恢复前预览：只看不动。
-
-    借鉴 MarcoTV 的"恢复前预览 + 恢复前备份原配置"——
-    还原是个不可逆的错觉（其实可逆，但会重新产生 /data/app 副本），
-    先让用户看清"将要发生什么"再执行。
-    """
     rows: List[Dict] = []
     targets = snapshot.get("packages", [])
     if only:
@@ -143,13 +109,8 @@ def preview(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None,
         })
     return rows
 
-
 def restore(adb: Adb, snapshot: Dict, only: Optional[List[str]] = None,
             dry_run: bool = False, logger=print) -> Dict[str, str]:
-    """按快照还原。返回 {包名: 结果}。
-
-    disable 模式的包走 `pm enable`；uninstall 模式的包走两步装回。
-    """
     results: Dict[str, str] = {}
     targets = snapshot.get("packages", [])
     if only:

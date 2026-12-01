@@ -1,0 +1,8 @@
+usage: tvops connect [-h] [--port PORT] host
+
+positional arguments:
+  host
+
+options:
+  -h, --help   show this help message and exit
+  --port PORT

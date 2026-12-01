@@ -1,14 +1,9 @@
-"""核心数据结构。
-
-这些对象是各模块之间唯一的契约，改字段要同时改 DESIGN.md 第 4 节。
-"""
 from __future__ import annotations
 
 import dataclasses
 import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, List
-
 
 @dataclass
 class DeviceProfile:
@@ -32,7 +27,6 @@ class DeviceProfile:
         raw = f"{self.brand}-{self.model}".lower()
         return "".join(c if c.isalnum() or c in "-_" else "-" for c in raw).strip("-")
 
-
 @dataclass
 class PackageEntry:
     name: str
@@ -48,7 +42,6 @@ class PackageEntry:
     def to_dict(self) -> Dict[str, Any]:
         return dataclasses.asdict(self)
 
-
 @dataclass
 class Step:
     action: str
@@ -58,7 +51,6 @@ class Step:
 
     def to_dict(self) -> Dict[str, Any]:
         return dataclasses.asdict(self)
-
 
 @dataclass
 class Plan:
@@ -100,7 +92,6 @@ class Plan:
             dry_run=d.get("dry_run", True),
         )
 
-
 @dataclass
 class Check:
     name: str
@@ -111,7 +102,6 @@ class Check:
 
     def to_dict(self) -> Dict[str, Any]:
         return dataclasses.asdict(self)
-
 
 @dataclass
 class HealthReport:

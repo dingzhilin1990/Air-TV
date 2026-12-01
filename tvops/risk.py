@@ -1,12 +1,3 @@
-"""三色分级与禁卸规则。
-
-优先级（从高到低）：
-    forbidden(硬编码) > forbidden(profile.keep) > red(profile.danger)
-    > green(profile.disable) > yellow(profile.optional)
-    > 系统包规则 > 关键词启发 > 默认 yellow
-
-原则：**宁可漏判成 yellow，不可误判成 green。**
-"""
 from __future__ import annotations
 
 from typing import Dict, List, Optional
@@ -99,7 +90,6 @@ NEGATIVE_HINTS = (
     "systemui", "settings", "launcher", "home", "core", "framework",
     "firmware",      # 固件升级：默认保留（CleanYourTV 的规则）
 )
-
 
 class Classifier:
     def __init__(self, profile: Optional[dict] = None):

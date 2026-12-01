@@ -1,0 +1,6 @@
+usage: tvops adb-guide [-h] [--brand BRAND] [--model MODEL]
+
+options:
+  -h, --help     show this help message and exit
+  --brand BRAND  品牌：xiaomi/tcl/sony/letv/hisense
+  --model MODEL  型号，仅用于显示

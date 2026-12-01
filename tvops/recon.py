@@ -10,7 +10,6 @@ from .risk import Classifier
 
 _PKG_LINE = re.compile(r"^package:(?P<path>[^=]+)=(?P<name>\S+)$")
 
-
 def probe(adb: Adb, launcher_hint: str = "") -> DeviceProfile:
     """读取设备指纹。一次 shell 批量取，避免多次往返。"""
     raw = adb.shell(
@@ -33,7 +32,6 @@ def probe(adb: Adb, launcher_hint: str = "") -> DeviceProfile:
         launcher=launcher_hint or detect_launcher(adb),
     )
 
-
 def detect_launcher(adb: Adb) -> str:
     out = adb.shell("dumpsys window windows | grep mCurrentFocus", 20)
     m = re.search(r"u0\s+([a-zA-Z0-9_.]+)/", out)
@@ -46,7 +44,6 @@ def detect_launcher(adb: Adb) -> str:
         if "/" in line and not line.startswith("priority"):
             return line.strip().split("/")[0]
     return ""
-
 
 def list_packages(adb: Adb) -> Dict[str, Tuple[str, bool]]:
     """返回 {包名: (路径, 是否为 /data/app 升级副本)}。"""
@@ -70,7 +67,6 @@ def list_packages(adb: Adb) -> Dict[str, Tuple[str, bool]]:
                 result[name] = ("", False)
     return result
 
-
 def build_entries(adb: Adb, profile: Optional[dict], classifier: Classifier,
                   purposes: Optional[Dict[str, str]] = None) -> List[PackageEntry]:
     purposes = purposes or {}
@@ -90,7 +86,6 @@ def build_entries(adb: Adb, profile: Optional[dict], classifier: Classifier,
         ))
     return entries
 
-
 def ad_props(adb: Adb) -> Dict[str, str]:
     """抓所有和广告/开机相关的系统属性。"""
     keys = [
@@ -108,7 +103,6 @@ def ad_props(adb: Adb) -> Dict[str, str]:
             props[k.strip()] = v.strip()
     return props
 
-
 def running(adb: Adb, pattern: str = "") -> List[str]:
     out = adb.shell("ps", 20)
     lines = out.splitlines()
@@ -117,12 +111,10 @@ def running(adb: Adb, pattern: str = "") -> List[str]:
     low = pattern.lower()
     return [l for l in lines if low in l.lower()]
 
-
 def log_grep(adb: Adb, pattern: str, tail: int = 300, timeout: int = 40) -> List[str]:
     safe = pattern.replace("'", "")
     out = adb.shell(f"logcat -d -t {tail} | grep -iE '{safe}'", timeout)
     return [l for l in out.splitlines() if l.strip()]
-
 
 def code_path(adb: Adb, pkg: str) -> str:
     """从 dumpsys 取系统分区 codePath（pm path 对已卸载包返回空）。"""
@@ -135,7 +127,6 @@ def code_path(adb: Adb, pkg: str) -> str:
         if "codePath=" in line:
             return line.split("codePath=", 1)[1].strip()
     return ""
-
 
 def system_apk(adb: Adb, pkg: str) -> str:
     cp = code_path(adb, pkg)

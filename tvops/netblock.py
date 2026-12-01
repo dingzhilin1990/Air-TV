@@ -1,23 +1,3 @@
-"""网络层拦截：本机 HTTP 代理。
-
-设备侧无 root 时（`iptables` / `ndc` / `net.dns1` 全被拒），这是唯一不改系统、
-不需要网关权限的拦截手段：让电视走本机代理，按域名/IP 拒绝广告请求。
-
-实测边界（乐视 F55，2026-11-11）：
-  ✅ 系统代理对 Java 层生效：stargazer / dc / ark 均被成功拦截
-  ✅ APK 下载也会走代理（会以 IP 直连形式出现，如 42.81.254.79）
-  ⚠️ 代理不可用时电视会断网 —— 必须保持进程运行，或用完立刻 revert
-  ⚠️ 拦不住本地缓存（/fastplay/ 是 root 权限）
-
-用法（库）：
-    from tvops import netblock
-    netblock.serve(8889, "block")
-
-用法（CLI）：
-    tvops proxy serve  --mode block --port 8889
-    tvops proxy apply  --host-ip 192.0.2.10 --port 8889
-    tvops proxy revert
-"""
 from __future__ import annotations
 
 import socket
@@ -62,7 +42,6 @@ ALLOW_SUFFIX: List[str] = [
 _LOCK = threading.Lock()
 SEEN: Dict[str, Dict] = {}
 
-
 def is_blocked(host: str) -> bool:
     h = host.lower().split(":")[0]
     if h in BLOCK_IPS:
@@ -70,7 +49,6 @@ def is_blocked(host: str) -> bool:
     if any(h == s or h.endswith("." + s) for s in ALLOW_SUFFIX):
         return False
     return any(h == s or h.endswith("." + s) for s in BLOCK_SUFFIX)
-
 
 def _record(host: str, method: str, blocked: bool, logger) -> None:
     key = host.split(":")[0].lower()
@@ -81,7 +59,6 @@ def _record(host: str, method: str, blocked: bool, logger) -> None:
         c["methods"].add(method)
     logger("%s %s %s" % ("🚫" if blocked else "  ", method.ljust(7), host))
 
-
 def _read_head(client: socket.socket) -> bytes:
     client.settimeout(12)
     data = b""
@@ -91,7 +68,6 @@ def _read_head(client: socket.socket) -> bytes:
             break
         data += chunk
     return data
-
 
 def _relay(a: socket.socket, b: socket.socket) -> None:
     def pump(src, dst):
@@ -112,13 +88,11 @@ def _relay(a: socket.socket, b: socket.socket) -> None:
     threading.Thread(target=pump, args=(a, b), daemon=True).start()
     pump(b, a)
 
-
 def _deny(client: socket.socket, method: str) -> None:
     if method == "CONNECT":
         client.sendall(b"HTTP/1.1 403 Forbidden\r\n\r\n")
     else:
         client.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-
 
 def _handle(client: socket.socket, mode: str, logger) -> None:
     try:
@@ -186,7 +160,6 @@ def _handle(client: socket.socket, mode: str, logger) -> None:
         except OSError:
             pass
 
-
 def serve(port: int = 8889, mode: str = "block", logger=print) -> None:
     """启动代理，阻塞直到 Ctrl+C。"""
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -208,7 +181,6 @@ def serve(port: int = 8889, mode: str = "block", logger=print) -> None:
         for host, c in sorted(SEEN.items(), key=lambda kv: -kv[1]["n"]):
             logger("  %5d 次  %s%s" % (c["n"], host, "  [已拦]" if c["blocked"] else ""))
 
-
 # ---------------- 设备侧设置 ----------------
 
 def apply_to_device(adb, host_ip: str, port: int = 8889) -> str:
@@ -217,12 +189,10 @@ def apply_to_device(adb, host_ip: str, port: int = 8889) -> str:
     adb.shell("settings put global http_proxy %s" % target, 20)
     return adb.shell("settings get global http_proxy", 20)
 
-
 def revert_device(adb) -> str:
     """清除代理（必须先清再停代理，否则电视断网）。"""
     adb.shell("settings put global http_proxy :0", 20)
     return adb.shell("settings get global http_proxy", 20)
-
 
 def scan_seen() -> Dict[str, Dict]:
     with _LOCK:

@@ -1,13 +1,3 @@
-"""通用 APK 安装：给"不是桌面"的第三方 App 用。
-
-`reskin` 只管桌面（装完要设 Home）。很多人实际只需要"把某个 APK 装到电视上"，
-例如儿童防沉迷、播放器、投屏接收端。这个模块补的就是这一步。
-
-三个细节来自实战/调研：
-  · 包名靠安装前后 diff 反查，不要求用户先知道包名
-  · 安装失败按错误码给可执行建议，而不是甩一段英文
-  · 装完记录签名指纹，并提醒收尾（`tvops handover --close-adb`）
-"""
 from __future__ import annotations
 
 import os
@@ -36,7 +26,6 @@ _FAILURE_HINTS = {
     "INSTALL_FAILED_NO_MATCHING_ABIS": "ABI 不匹配（包只为 arm64/x86 编译），换通用包。",
 }
 
-
 def explain_failure(output: str) -> str:
     """把 adb install 的输出翻译成可执行建议。纯函数，便于测试。"""
     text = output or ""
@@ -44,7 +33,6 @@ def explain_failure(output: str) -> str:
         if code in text:
             return hint
     return (text.strip()[:300] or "安装失败（无输出）")
-
 
 def install_apk(adb, apk: str, grant: bool = True, logger=print,
                 state_dir: str = ".tvops", pin_signature: bool = True) -> Dict:
@@ -91,7 +79,6 @@ def install_apk(adb, apk: str, grant: bool = True, logger=print,
         logger("   %s 签名：%s" % (mark, sig["message"]))
 
     return result
-
 
 def post_install_hint(pkg: str) -> str:
     """装完之后该做什么。收尾这件事必须提醒，否则 ADB 一直开着。"""

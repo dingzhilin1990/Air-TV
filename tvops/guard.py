@@ -1,9 +1,3 @@
-"""Guard：期望状态 vs 实际状态，检测厂商静默回推。
-
-现有项目都没有这层。核心场景：
-    清理时记下"这些包应该是卸载状态"，之后定期比对；
-    发现被装回 → 定位是谁装的 → 按策略重清或告警。
-"""
 from __future__ import annotations
 
 import re
@@ -18,17 +12,10 @@ PUSHBACK_PATTERNS = (
     "ApkUpgrade", "silent install", "静默安装", "AdManager-", "upgrade/backend",
 )
 
-
 def expected_disabled(snapshot: Dict) -> List[str]:
     return [p["name"] for p in snapshot.get("packages", []) if not p.get("installed")]
 
-
 def diff(adb: Adb, snapshot: Dict) -> List[Dict]:
-    """返回漂移列表。state 取值：
-    ok            仍是卸载状态
-    came_back     被装回来了
-    updated_copy  被装回且落在 /data/app（典型回推特征）
-    """
     out: List[Dict] = []
     for pkg in expected_disabled(snapshot):
         path = adb.package_path(pkg)
@@ -39,10 +26,8 @@ def diff(adb: Adb, snapshot: Dict) -> List[Dict]:
             out.append({"package": pkg, "state": state, "path": path})
     return out
 
-
 def drift_only(drifts: List[Dict]) -> List[Dict]:
     return [d for d in drifts if d["state"] != "ok"]
-
 
 def explain(adb: Adb, pkg: str, tail: int = 600) -> Dict[str, Optional[str]]:
     """从 logcat 里找"谁把它装回来的"证据。"""
@@ -71,7 +56,6 @@ def explain(adb: Adb, pkg: str, tail: int = 600) -> Dict[str, Optional[str]]:
                 info["url_ip"] = m.group(1)
     return info
 
-
 def heal(adb: Adb, packages: List[str], logger=print) -> Dict[str, str]:
     """重清：先删 /data/app 副本，再对 user0 卸载。"""
     results: Dict[str, str] = {}
@@ -82,7 +66,6 @@ def heal(adb: Adb, packages: List[str], logger=print) -> Dict[str, str]:
         results[pkg] = "已重清" if ok else f"失败: {r2[:80]}"
         logger(f"  {'✅' if ok else '❌'} {pkg}: {results[pkg]}")
     return results
-
 
 def report(drifts: List[Dict]) -> str:
     bad = drift_only(drifts)

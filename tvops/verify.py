@@ -1,8 +1,3 @@
-"""健康检查：判断"电视还能不能正常用"。
-
-硬指标任一失败 → ok=False，apply 会回滚该批。
-判据来自真实事故，见 docs/SAFETY.md 第 5、6 节。
-"""
 from __future__ import annotations
 
 import datetime
@@ -15,7 +10,6 @@ from .model import Check, HealthReport
 
 # 崩溃对话窗口的关键词
 _CRASH_HINTS = ("Application Error", "ANR in", "已停止运行", "isn't responding", "崩溃")
-
 
 def run(adb: Adb, launcher_pkg: str = "", screenshot: bool = True) -> HealthReport:
     checks: List[Check] = []
@@ -116,7 +110,6 @@ def run(adb: Adb, launcher_pkg: str = "", screenshot: bool = True) -> HealthRepo
         checked_at=datetime.datetime.now().isoformat(timespec="seconds"),
     )
 
-
 # ---------------- 诊断报告（借鉴 MarcoTV HealthPanel / Diagnostics 的"可导出、可分享"设计） ----------------
 
 def to_markdown(report: HealthReport, device: Optional[dict] = None) -> str:
@@ -147,7 +140,6 @@ def to_markdown(report: HealthReport, device: Optional[dict] = None) -> str:
             lines.append(f"- **{c.name}**：{c.fix}")
     lines += ["", "> 本报告由 TVOps 本地生成，不含任何上传行为。分享前请自行删去 MAC / 序列号等隐私字段。"]
     return "\n".join(lines)
-
 
 def save_report(report: HealthReport, out_dir: str = ".tvops/reports",
                 device: Optional[dict] = None) -> str:

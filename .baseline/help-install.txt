@@ -1,0 +1,6 @@
+usage: tvops install [-h] --apk APK [--no-grant]
+
+options:
+  -h, --help  show this help message and exit
+  --apk APK   本地 APK 路径
+  --no-grant  不自动授予运行时权限

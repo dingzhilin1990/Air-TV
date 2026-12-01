@@ -1,15 +1,3 @@
-"""Focus 的手机答题页（局域网 HTTP，零第三方依赖）。
-
-为什么要有它：电视端不做 App（没有构建链、也无法验证），所以"答题"这一步
-放在手机上——家长/孩子扫一眼网址就能答，不用抢遥控器，也不用在电视上装东西。
-
-安全边界（照 Free My TV 的思路，不是抄代码）：
-  · 每个进程随机 token，所有请求必须带；不带一律 403
-  · 校验 Host 头，防 DNS rebinding（只接受本机绑定地址 + localhost）
-  · 只绑定指定网卡，默认不是 0.0.0.0；要全网卡必须显式 --bind 0.0.0.0
-  · POST body 限长，路由白名单，无文件读取
-  · 只做两件事：出题、放行；不提供任何"关守护"的口子（那要走密码 + CLI）
-"""
 from __future__ import annotations
 
 import html
@@ -47,13 +35,11 @@ border:1px solid #d7dbe0;border-radius:10px;font-size:16px}
 ul{padding-left:20px}
 """
 
-
 def _page(title: str, body: str) -> str:
     return ("<!doctype html><html lang=zh-CN><head><meta charset=utf-8>"
             "<meta name=viewport content='width=device-width,initial-scale=1'>"
             "<title>%s</title><style>%s</style></head><body>%s</body></html>"
             % (html.escape(title), _STYLE, body))
-
 
 def lan_ip() -> str:
     """取本机在局域网里的地址（连一下外部地址但不发数据）。"""
@@ -65,7 +51,6 @@ def lan_ip() -> str:
         return "127.0.0.1"
     finally:
         s.close()
-
 
 class _Sessions:
     def __init__(self):
@@ -91,7 +76,6 @@ class _Sessions:
     def drop(self, sid: str) -> None:
         with self._lock:
             self._d.pop(sid, None)
-
 
 def build_server(adb, policy: Dict, state_path: str, port: int = 8890,
                  bind: str = "", token: str = ""):
@@ -296,7 +280,6 @@ def build_server(adb, policy: Dict, state_path: str, port: int = 8890,
                           "localhost:%d" % real_port})
     url = "http://%s:%d/?t=%s" % (real_host, real_port, token)
     return httpd, token, url
-
 
 def serve(adb, policy: Dict, state_path: str, port: int = 8890,
           bind: str = "", logger=print) -> None:

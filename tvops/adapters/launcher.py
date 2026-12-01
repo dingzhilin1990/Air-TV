@@ -1,13 +1,3 @@
-"""桌面适配器：把 9 个桌面项目统一成一个接口。
-
-设计要点：
-1. **数据驱动**——项目差异写在 data/profiles/launchers.json，不在代码里堆 if/else
-2. **包名可空**——安装前后对比 pm list packages 自动反查，不依赖预知包名
-3. **校验优先**——有 sha256 就强制校验，没有则明确告警（不静默放行）
-4. **失败可退**——set_home 前必须记录 original_home，rollback 才能生效
-
-不做的事：不清理包、不改 profile、不写桌面代码。
-"""
 from __future__ import annotations
 
 import hashlib
@@ -24,16 +14,13 @@ from ..model import Check
 
 REGISTRY = paths.launchers_registry()
 
-
 def registry_path() -> str:
     return REGISTRY
-
 
 def load_registry(path: Optional[str] = None) -> Dict:
     p = path or REGISTRY
     with open(p, encoding="utf-8") as f:
         return json.load(f)
-
 
 def all_specs(path: Optional[str] = None, kind: str = "") -> List["LauncherSpec"]:
     data = load_registry(path)
@@ -42,13 +29,11 @@ def all_specs(path: Optional[str] = None, kind: str = "") -> List["LauncherSpec"
         out = [s for s in out if s.type == kind]
     return out
 
-
 def get_spec(key: str, path: Optional[str] = None) -> Optional["LauncherSpec"]:
     for s in all_specs(path):
         if s.key == key:
             return s
     return None
-
 
 @dataclass
 class LauncherSpec:
@@ -77,7 +62,6 @@ class LauncherSpec:
         if "standard" in self.variants:
             return "standard"
         return next(iter(self.variants), "")
-
 
 # ---------------- 通用适配器 ----------------
 

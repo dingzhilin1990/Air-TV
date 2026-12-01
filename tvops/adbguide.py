@@ -1,13 +1,3 @@
-"""ADB 开启指南与救援通道。
-
-依据（两个 MIT 项目）：
-  - BuddhaYi/android-tv-developer-enabler：9 种直达开发者选项的路径
-  - code-ant/z7x-adb：通过系统属性开启 TCP ADB（极米系列）
-
-本模块只做两件事：
-  1. 输出分品牌/分情况的开启步骤（不依赖设备）
-  2. 检查并恢复"救援通道"——确保 ADB 常开，避免清理完连不上
-"""
 from __future__ import annotations
 
 from typing import Dict, List, Optional
@@ -80,7 +70,6 @@ SPECIAL: List[Dict[str, str]] = [
      "note": "不是 Android，没有 ADB"},
 ]
 
-
 def render(brand: str = "", model: str = "") -> str:
     lines = ["# ADB 开启指南", ""]
     if brand:
@@ -123,7 +112,6 @@ def render(brand: str = "", model: str = "") -> str:
     ]
     return "\n".join(lines)
 
-
 # ---------------- 救援通道 ----------------
 
 def check_rescue(adb) -> Dict[str, str]:
@@ -137,13 +125,7 @@ def check_rescue(adb) -> Dict[str, str]:
         "ro.adb.secure": secure,
     }
 
-
 def ensure_rescue(adb, port: int = 5555) -> Dict[str, str]:
-    """尽量恢复 ADB 常开配置，保证出问题后还能远程救援。
-
-    这不是"破解"——只在 ADB 已经连通的前提下，把标准设置写回去。
-    写入失败就如实报告，不做无限重试。
-    """
     before = check_rescue(adb)
     actions: List[str] = []
 

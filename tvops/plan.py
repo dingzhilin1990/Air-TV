@@ -1,7 +1,3 @@
-"""计划生成：profile + 扫描结果 → 可执行计划。
-
-plan 是纯函数，同输入必得同输出，便于 review 与复现。
-"""
 from __future__ import annotations
 
 import datetime
@@ -10,10 +6,8 @@ from typing import Dict, List, Optional
 from .model import PackageEntry, Plan, Step
 from .risk import FORBIDDEN, GREEN, RED, YELLOW, RISK_ORDER
 
-
 def _sort_key(e: PackageEntry):
     return (RISK_ORDER.get(e.risk, 1), e.name)
-
 
 def build(entries: List[PackageEntry], profile_name: str,
           device: Optional[dict] = None,
@@ -52,7 +46,6 @@ def build(entries: List[PackageEntry], profile_name: str,
         dry_run=dry_run,
     )
 
-
 def render(plan: Plan, entries: Optional[List[PackageEntry]] = None) -> str:
     """人类可读的计划预览。"""
     meta: Dict[str, PackageEntry] = {e.name: e for e in (entries or [])}
@@ -79,7 +72,6 @@ def render(plan: Plan, entries: Optional[List[PackageEntry]] = None) -> str:
         if len(skipped) > 10:
             lines.append(f"   …另有 {len(skipped) - 10} 个")
     return "\n".join(lines)
-
 
 def summary_by_risk(entries: List[PackageEntry]) -> Dict[str, int]:
     out = {"green": 0, "yellow": 0, "red": 0, "forbidden": 0}

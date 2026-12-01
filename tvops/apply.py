@@ -17,7 +17,6 @@ MAX_CONSECUTIVE_FAIL = 2
 # 动作：disable（默认，可秒回滚）| uninstall（不可逆性更高，仅在 disable 无效时使用）
 ACTIONS = ("disable", "uninstall")
 
-
 @dataclass
 class BatchResult:
     batch: int
@@ -29,7 +28,6 @@ class BatchResult:
     health_ok: bool = True
     health_score: int = 100
     rolled_back: bool = False
-
 
 @dataclass
 class ApplyResult:
@@ -60,17 +58,10 @@ class ApplyResult:
     def total_ok(self) -> int:
         return sum(b.ok for b in self.batches)
 
-
 def _first_line(out: str) -> str:
     return out.splitlines()[0].strip() if out.strip() else "(无输出)"
 
-
 def parse_disable_result(out: str) -> str:
-    """把 `pm disable-user` 的输出归类为 ok / skip / fail。
-
-    纯函数，便于离线测试。真实输出形如：
-        Package com.x.y new state: disabled-user
-    """
     low = (out or "").lower()
     if "new state: disabled" in low:
         return "ok"
@@ -78,13 +69,7 @@ def parse_disable_result(out: str) -> str:
         return "skip"
     return "fail"
 
-
 def _disable_user0(adb: Adb, pkg: str) -> tuple:
-    """禁用包。返回 (status, message)。
-
-    相比 uninstall：包体仍在 /system，`pm enable` 即可恢复，
-    不需要预知 APK 路径，也不会产生 /data/app 升级副本（乐视事故的根源）。
-    """
     out = adb.shell(f"pm disable-user --user 0 {pkg}", 45)
     status = parse_disable_result(out)
     msg = _first_line(out)
@@ -95,16 +80,13 @@ def _disable_user0(adb: Adb, pkg: str) -> tuple:
         msg += "（系统保护，需人工判断，或改用 --action uninstall）"
     return status, msg
 
-
 def _enable_user0(adb: Adb, pkg: str) -> str:
     """恢复被 disable 的包。这是 disable 模式能秒回滚的原因。"""
     return _first_line(adb.shell(f"pm enable {pkg}", 45))
 
-
 def _uninstall_user0(adb: Adb, pkg: str) -> str:
     out = adb.shell(f"pm uninstall --user 0 {pkg}", 45)
     return out.splitlines()[0].strip() if out.strip() else "(无输出)"
-
 
 def _install_back(adb: Adb, pkg: str) -> str:
     """两步还原：装回 → 删掉 /data/app 副本（仅系统包）。"""
@@ -118,10 +100,8 @@ def _install_back(adb: Adb, pkg: str) -> str:
         adb.shell(f"pm uninstall {pkg}", 45)
     return "已还原" if ok1 else f"装回失败: {r1.splitlines()[0][:80]}"
 
-
 def _restore_one(adb: Adb, pkg: str, action: str) -> str:
     return _enable_user0(adb, pkg) if action == "disable" else _install_back(adb, pkg)
-
 
 def apply(adb: Adb, plan: Plan, yes: bool = False,
           health_check: bool = True,
@@ -215,7 +195,6 @@ def apply(adb: Adb, plan: Plan, yes: bool = False,
     result.finished_at = datetime.datetime.now().isoformat(timespec="seconds")
     _persist(result, out_dir)
     return result
-
 
 def _persist(result: ApplyResult, out_dir: str) -> None:
     try:

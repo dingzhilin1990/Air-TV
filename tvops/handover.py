@@ -1,17 +1,3 @@
-"""收尾：确认没有遗留，再关掉 ADB。
-
-为什么需要这一步
-----------------
-我们自己在乐视上撞过两次：
-
-1. `http_proxy` 写进电视后忘了清，代理一停，电视就断网；
-2. ADB 一直开着（5555 明文），等于把 shell 端口留在局域网上。
-
-CleanYourTV 把这件事写成了硬规则："Close ADB afterwards"，
-且必须用工具确认端口真的关了，而不是"我执行过了"。
-
-顺序不可反：**先清残留，再关 ADB**。反了就再也连不上，只能恢复出厂。
-"""
 from __future__ import annotations
 
 from typing import Dict, List
@@ -20,7 +6,6 @@ from .model import Check
 
 # 代理为空的各种写法
 _EMPTY = ("", "null", ":0", "0.0.0.0:0")
-
 
 def residue(adb) -> List[Check]:
     """检查电视上有没有我们的遗留。只读。"""
@@ -67,15 +52,8 @@ def residue(adb) -> List[Check]:
 
     return checks
 
-
 def close_adb(adb, yes: bool = False, keep_network: bool = False,
               logger=print) -> Dict[str, object]:
-    """关闭 ADB。默认 dry-run。
-
-    关掉之后本工具就失去远程能力，所以：
-      · 必须 --yes
-      · 必须先通过 residue 检查（代理未清时拒绝执行）
-    """
     result: Dict[str, object] = {"ok": False, "dry_run": not yes, "steps": [], "error": ""}
 
     checks = residue(adb)

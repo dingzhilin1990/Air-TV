@@ -1,15 +1,3 @@
-"""reskin 流程：换桌面并验收。
-
-顺序固定（顺序错会变砖）：
-    记录原 Home → 前置检查（含板卡/网络归属）→ 下载校验 → 安装 → 签名核对
-    → 反查包名 → 设 Home → 三层验收 + Home 归属复核 →（可选）重启复验
-    任何一步失败 → 回滚原 Home
-
-几条来自 CleanYourTV 实战的硬规则：
-  · 原桌面只在新桌面**被确认接管 Home 之后**才允许禁用（本工具不替你禁用）
-  · CVTE 板卡必须重启一次，确认 Home 和 ADB 都回来，再继续别的
-  · Google TV 上 setupwraith 若持有已保存的 Wi-Fi，禁用它会同时失去 Wi-Fi 和 ADB
-"""
 from __future__ import annotations
 
 import re
@@ -19,7 +7,6 @@ from typing import Dict, List, Optional
 from .. import recon, sigcheck
 from ..adapters.launcher import GenericLauncher, all_specs, get_spec
 from ..model import Check
-
 
 def current_home(adb) -> str:
     """当前默认 Home 的组件名。取不到返回空。"""
@@ -36,7 +23,6 @@ def current_home(adb) -> str:
     m = re.search(r"u0\s+([a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+)", focus)
     return m.group(1) if m else ""
 
-
 def home_owner(adb) -> str:
     """`mFocusedApp` 指向的组件。这是 CleanYourTV 判定 Home 归属的权威依据。"""
     out = adb.shell("dumpsys activity activities", 40)
@@ -47,12 +33,10 @@ def home_owner(adb) -> str:
                 return "%s/%s" % (m.group(1), m.group(2))
     return ""
 
-
 def installed_packages(adb) -> set:
     out = adb.shell("pm list packages", 60)
     return {line.split(":", 1)[1].strip()
             for line in out.splitlines() if line.startswith("package:")}
-
 
 def preflight(adb) -> Dict[str, object]:
     """换桌面之前的现场勘察。只读。"""
@@ -79,7 +63,6 @@ def preflight(adb) -> Dict[str, object]:
         "package_count": len(pkgs),
     }
 
-
 def uptime(adb) -> float:
     out = adb.shell("cat /proc/uptime", 15).strip()
     try:
@@ -87,13 +70,7 @@ def uptime(adb) -> float:
     except (ValueError, IndexError):
         return -1.0
 
-
 def reboot_and_verify(adb, pkg: str, timeout: int = 240, logger=print) -> List[Check]:
-    """重启并确认「Home 回来了 + ADB 还在」。
-
-    借鉴 CleanYourTV：CVTE 板卡换桌面后必须重启一次再确认，
-    否则可能停在开机动画且 ADB 消失（其 #741）。
-    """
     before = uptime(adb)
     adb.shell("reboot", 10)
     logger("  ⏳ 已发送重启，等待系统起来（最长 %ds）…" % timeout)
@@ -136,8 +113,6 @@ def reboot_and_verify(adb, pkg: str, timeout: int = 240, logger=print) -> List[C
     ))
     return checks
 
-
-
 def render_list(kind: str = "", logger=print) -> None:
     specs = all_specs(kind=kind)
     if not specs:
@@ -166,7 +141,6 @@ def render_list(kind: str = "", logger=print) -> None:
 
     logger("")
     logger("用法：tvops reskin install --launcher <key> [--variant guard] [--dry-run]")
-
 
 def run(adb, key: str, variant: str = "", dry_run: bool = False,
         local_apk: str = "", cache_dir: str = ".tvops/cache",

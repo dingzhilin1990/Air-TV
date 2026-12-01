@@ -1,0 +1,9 @@
+usage: tvops snapshot [-h] [--profile PROFILE] [--mirror] {create,list}
+
+positional arguments:
+  {create,list}
+
+options:
+  -h, --help         show this help message and exit
+  --profile PROFILE
+  --mirror           同时复制一份到电视 /sdcard/.tvops/

@@ -1,8 +1,3 @@
-"""网关侧阻断方案导出。
-
-设备侧无 root 时，静默回推治不了。这一层把"该拦什么、绝不能拦什么"
-变成可直接粘贴到 AdGuard Home / hosts / 路由器的规则。
-"""
 from __future__ import annotations
 
 from typing import Dict, List
@@ -43,7 +38,6 @@ ALLOW: Dict[str, str] = {
 
 # DNS 拦不住的备用直连 IP（需防火墙层）
 DIRECT_IPS: List[str] = ["42.81.251.166", "42.81.254.79", "101.236.15.233"]
-
 
 def export(fmt: str = "adguard") -> str:
     fmt = (fmt or "adguard").lower()

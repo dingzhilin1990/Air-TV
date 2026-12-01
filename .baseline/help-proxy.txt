@@ -1,0 +1,13 @@
+usage: tvops proxy [-h] [--mode {observe,block}] [--port PORT]
+                   [--host-ip HOST_IP]
+                   {serve,apply,revert}
+
+positional arguments:
+  {serve,apply,revert}  serve 起代理 / apply 让电视走代理 / revert 清除
+
+options:
+  -h, --help            show this help message and exit
+  --mode {observe,block}
+                        observe 只记录，block 拦截广告域名
+  --port PORT
+  --host-ip HOST_IP     本机在电视所在网段的 IP（默认自动探测）

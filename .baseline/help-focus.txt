@@ -1,0 +1,24 @@
+usage: tvops focus [-h] [--policy POLICY] [--grade GRADE] [--name NAME]
+                   [--password PASSWORD] [--force] [--no-device] [--yes]
+                   [--port PORT] [--bind BIND] [--interval INTERVAL]
+                   [--bank BANK] [--target TARGET] [--minutes MINUTES]
+                   [{init,status,lock,unlock,serve,watch,reset,bank,password,selftest}]
+
+positional arguments:
+  {init,status,lock,unlock,serve,watch,reset,bank,password,selftest}
+
+options:
+  -h, --help            show this help message and exit
+  --policy POLICY       策略文件，默认 .tvops/focus.json
+  --grade GRADE         孩子年级 1-6（init 用）
+  --name NAME           孩子称呼（init 用）
+  --password PASSWORD   家长密码（不给则交互输入）
+  --force               覆盖已有策略（init 用）
+  --no-device           不连设备，只写空配置
+  --yes                 确认执行 lock / reset
+  --port PORT           答题页端口
+  --bind BIND           绑定网卡，默认自动取局域网 IP
+  --interval INTERVAL   watch 检查间隔（秒）
+  --bank BANK           题库路径（unlock / bank 用）
+  --target TARGET       selftest 指定测试包（默认取第一个可用 target）
+  --minutes MINUTES     本次放行分钟数（默认取策略）

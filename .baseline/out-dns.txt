@@ -1,0 +1,43 @@
+# TVOps 生成的 AdGuard Home 规则
+# 只拦广告与静默下载，不碰业务主接口
+
+! AdManager 等 APK 静默下载
+||g3.letv.com^
+! APK 升级真实通道（实测命中）
+||upgrade-hdtv.cp21.ott.cibntv.net^
+! 升级 CDN
+||g3cn.cp21.ott.cibntv.net^
+! OTA 升级清单
+||ota-scloud.cp21.ott.cibntv.net^
+! VAST 广告请求
+||ark.cp21.ott.cibntv.net^
+! VAST 广告（旧域）
+||ark.le.com^
+! VAST 广告（旧域）
+||ark.letv.com^
+! 芒果系 VAST
+||ark-letv.yysh.mgtv.com^
+! 第三方 VAST
+||ark.vmoters.com^
+! 华数系 VAST
+||ark.letv-epg.wasu.tv^
+! 广告曝光上报
+||dc.cp21.ott.cibntv.net^
+! 广告曝光上报
+||dc.letv.com^
+! 广告调试上报
+||dev.dc.letv.com^
+! 桌面推广位 promotion
+||stargazer-scloud.cp21.ott.cibntv.net^
+! 广告素材 CDN
+||g3com.cp21.ott.cibntv.net^
+
+! ---- 以下域名禁止误拦 ----
+! api-oeco-itv.cp21.ott.cibntv.net  (动态配置 + 业务主接口)
+! accounts-scloud.cp21.ott.cibntv.net  (账号登录)
+! d-live-itv.cp21.ott.cibntv.net  (直播源)
+! membership-scloud.cp21.ott.cibntv.net  (会员鉴权)
+! vip.open.cp21.ott.cibntv.net  (VIP 支付)
+! tvp-api.cp21.ott.cibntv.net  (支付 API)
+
+! 备用直连 IP（DNS 层无效，需防火墙）: 42.81.251.166, 42.81.254.79, 101.236.15.233

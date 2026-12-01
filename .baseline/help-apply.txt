@@ -1,0 +1,10 @@
+usage: tvops apply [-h] --plan PLAN [--yes] [--no-health]
+                   [--action {disable,uninstall}]
+
+options:
+  -h, --help            show this help message and exit
+  --plan PLAN
+  --yes                 确认执行
+  --no-health           跳过批间健康检查（不建议）
+  --action {disable,uninstall}
+                        disable=禁用（默认，pm enable 可秒回滚）；uninstall=卸载（更彻底但更难还原）

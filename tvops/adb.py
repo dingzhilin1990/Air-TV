@@ -1,10 +1,3 @@
-"""传输层：ADB 连接、命令执行、自动重连。
-
-设计约束：
-- 只用标准库
-- 每次 shell 调用都可指定超时，避免电视待机时挂死
-- adb server 被回收 / 设备掉线时，自动重连一次再重试
-"""
 from __future__ import annotations
 
 import os
@@ -25,10 +18,8 @@ _RETRY_HINTS = (
     "no such device",
 )
 
-
 class AdbError(RuntimeError):
     pass
-
 
 class Adb:
     """一个极简 ADB 客户端。"""
