@@ -1,6 +1,0 @@
-usage: tvops guard [-h] [--explain PKG] [--heal]
-
-options:
-  -h, --help     show this help message and exit
-  --explain PKG  定位某个包是谁装回来的
-  --heal         重清漂移的包

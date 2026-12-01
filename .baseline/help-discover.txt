@@ -1,6 +1,0 @@
-usage: tvops discover [-h] [--subnet SUBNET] [--port PORT]
-
-options:
-  -h, --help       show this help message and exit
-  --subnet SUBNET  网段前缀，如 192.168.1
-  --port PORT

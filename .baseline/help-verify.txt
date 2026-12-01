@@ -1,7 +1,0 @@
-usage: tvops verify [-h] [--profile PROFILE] [--json] [--report]
-
-options:
-  -h, --help         show this help message and exit
-  --profile PROFILE  用 profile 里的 launcher 做判据
-  --json
-  --report           保存 Markdown 诊断报告到 .tvops/reports/

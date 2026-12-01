@@ -1,4 +1,0 @@
-题库：D:\WorkBuddy\2026-10-22-19-10-20\tvops\tvops\data\profiles\focus-bank.sample.jsonl
-题数：24
-年级分布：1 年级 5 题，2 年级 7 题，3 年级 8 题，4 年级 4 题
-✅ 格式正确

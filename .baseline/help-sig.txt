@@ -1,6 +1,0 @@
-usage: tvops sig [-h] --package PACKAGE [--expect EXPECT]
-
-options:
-  -h, --help         show this help message and exit
-  --package PACKAGE  包名
-  --expect EXPECT    期望指纹（与上游公布值对比）

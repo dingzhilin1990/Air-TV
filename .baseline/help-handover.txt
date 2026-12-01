@@ -1,7 +1,0 @@
-usage: tvops handover [-h] [--close-adb] [--keep-network] [--yes]
-
-options:
-  -h, --help      show this help message and exit
-  --close-adb     关闭 ADB（之后本机将无法再远程操作这台电视）
-  --keep-network  保留 persist.adb.tcp.port 设置
-  --yes           确认执行

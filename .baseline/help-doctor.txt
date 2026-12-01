@@ -1,5 +1,0 @@
-usage: tvops doctor [-h] [--ensure-adb]
-
-options:
-  -h, --help    show this help message and exit
-  --ensure-adb  检查并恢复 ADB 常开（救援通道），清理前建议先跑

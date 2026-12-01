@@ -1,9 +1,0 @@
-usage: tvops scan [-h] [--profile PROFILE] [--export EXPORT]
-                  [--show {green,yellow}]
-
-options:
-  -h, --help            show this help message and exit
-  --profile PROFILE     机型 profile（JSON）
-  --export EXPORT       把扫描结果导出为 JSON（可作为新 profile 起点）
-  --show {green,yellow}
-                        只列某一级
