@@ -1,0 +1,54 @@
+name: 机型适配反馈
+description: 提交某台电视的验证结果（本项目最有价值的贡献）
+labels: [device]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        一条真实机型的记录，比十行代码有用。填完会自动进 `docs/VERIFICATION.md` 的候选。
+  - type: input
+    id: model
+    attributes:
+      label: 品牌 / 型号
+      placeholder: 小米电视 4A / 海信 55E3F
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Android 版本 + 固件号
+      placeholder: Android 6.0.1 / build V1.2.3
+    validations:
+      required: true
+  - type: input
+    id: home
+    attributes:
+      label: 默认桌面组件
+      description: 取自 `adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME`
+      placeholder: com.mitv.tvhome/com.mitv.tvhome.activity.MiTVHomeActivity
+  - type: dropdown
+    id: level
+    attributes:
+      label: 验证到哪一层
+      options:
+        - L1 命令执行成功
+        - L2 生效（电视能正常用）
+        - L3 持久（重启后仍保持）
+        - 只跑了只读命令（scan / verify）
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 这台机器的坑
+      description: 例如"按 HOME 回原桌面""禁用 X 会卡开机"——写清命令与现象
+      render: shell
+    validations:
+      required: true
+  - type: checkboxes
+    id: share
+    attributes:
+      label: 可否公开
+      options:
+        - label: 同意把这台机器的记录写进 docs/knowledge/（IP 会脱敏）
+          required: true

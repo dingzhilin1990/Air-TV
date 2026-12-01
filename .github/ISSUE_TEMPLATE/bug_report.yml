@@ -1,0 +1,52 @@
+name: 问题反馈
+description: 报告可复现的问题（请先看 docs/VERIFICATION.md 的已知限制）
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        贴命令时请**原样复制**，不要只写结论。涉及电视状态的问题，请务必填写最后一项。
+  - type: input
+    id: device
+    attributes:
+      label: 机型与系统
+      placeholder: 乐视 F55 / Android 6.0 / EUI 8.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从哪条命令开始、之前做过什么
+      placeholder: |
+        1. tvops connect 192.168.1.20
+        2. tvops scan --profile letv-f55
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: 完整输出（含报错）
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: health
+    attributes:
+      label: 电视现在状态
+      options:
+        - 能开机，能连 ADB
+        - 能开机，但连不上 ADB
+        - 卡开机动画
+        - 黑屏
+        - 没动过，只是命令报错
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我已看过 docs/VERIFICATION.md，这不是已声明的限制
+          required: true
