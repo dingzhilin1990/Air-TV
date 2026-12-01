@@ -6,6 +6,7 @@ tests/_tmp_plan.json
 .venv/
 venv/
 dist/
+.dist/
 build/
 .pytest_cache/
 .DS_Store

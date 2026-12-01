@@ -22,7 +22,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Dict, List, Optional
 
-from . import focus
+from . import focus, paths
 
 MAX_BODY = 8 * 1024
 SESSION_TTL_SECONDS = 30 * 60
@@ -104,7 +104,7 @@ def build_server(adb, policy: Dict, state_path: str, port: int = 8890,
     sessions = _Sessions()
     quiz_cfg = policy.get("quiz") or {}
     grade = int((policy.get("child") or {}).get("grade", 3))
-    bank_path = quiz_cfg.get("bank", "profiles/focus-bank.sample.jsonl")
+    bank_path = paths.focus_bank(quiz_cfg.get("bank", ""))
     n_q = int(quiz_cfg.get("questions", 3))
     ratio = float(quiz_cfg.get("pass_ratio", 0.6))
     unlock_min = int(policy.get("unlock_minutes", 20))

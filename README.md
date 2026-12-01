@@ -135,25 +135,23 @@ tvops proxy revert                             # 用完立刻清（否则电视�
 
 ### 安装
 
-不打包、不装依赖，clone 后直接在目录里跑：
+```bash
+pipx install tvops          # 或：pip install --user tvops
+tvops --version
+```
+
+从源码装：
 
 ```bash
 git clone https://github.com/<owner>/tvops.git
 cd tvops
-python -m tvops --version
+python -m pip install .
 ```
 
-**下文示例里的 `tvops` 等价于 `python -m tvops`。** 想少打字就加个别名：
+零第三方依赖，Python 3.9+。不想装也行：clone 后在目录内用 `python -m tvops`，
+与 `tvops` 完全等价（下文示例统一写 `tvops`）。
 
-```bash
-# Git Bash / macOS / Linux
-alias tvops="python -m tvops"
-# PowerShell（写进 $PROFILE）
-function tvops { python -m tvops @args }
-```
-
-运行产物都在当前目录的 `.tvops/`（快照、计划、报告、状态），已加入 `.gitignore`。
-**暂未提供 pipx 安装**：`profiles/` 与代码同级，打包需要先把数据移进包内（见 ROADMAP）。
+运行产物都在**当前目录**的 `.tvops/`（快照、计划、报告、状态），已加入 `.gitignore`。
 
 ### 环境
 
@@ -174,7 +172,7 @@ python -m tvops doctor --ensure-adb
 
 # 2. 扫描并生成计划（不会改动电视）
 python -m tvops scan
-python -m tvops plan --profile profiles/letv-f55.json --batch 5
+python -m tvops plan --profile letv-f55 --batch 5
 
 # 3. 执行（分批 + 每批健康检查 + 自动回滚）
 #    默认 disable：可 pm enable 秒回滚，不产生 /data/app 副本
@@ -307,15 +305,15 @@ tvops/
 │   ├── handover.py         # 收尾：残留检查，必要时关 ADB
 │   ├── adapters/
 │   │   └── launcher.py     # 桌面适配器（元数据驱动，10 个项目统一接入）
-│   └── workflows/
-│       └── reskin.py       # 换桌面：装 → 签名核对 → 设 Home → 复核 → 重启复验
-├── profiles/
-│   ├── launchers.json      # 10 个桌面/工具项目的元数据
-│   ├── focus.sample.json   # 儿童模式示例策略
-│   ├── focus-bank.sample.jsonl # 示例题库（24 题，自写）
-│   ├── letv-f55.json
-│   ├── xiaomi-mitv4a.json
-│   └── generic-androidtv.json
+│   ├── workflows/
+│   │   └── reskin.py       # 换桌面：装 → 签名核对 → 设 Home → 复核 → 重启复验
+│   └── data/profiles/      # 随包分发的机型档案（pip 安装后也能读到）
+│       ├── launchers.json      # 10 个桌面/工具项目的元数据
+│       ├── focus.sample.json   # 儿童模式示例策略
+│       ├── focus-bank.sample.jsonl # 示例题库（24 题，自写）
+│       ├── letv-f55.json
+│       ├── xiaomi-mitv4a.json
+│       └── generic-androidtv.json
 └── scripts/
     ├── tvops.sh
     └── tvops.ps1

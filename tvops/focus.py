@@ -121,7 +121,7 @@ def default_policy() -> Dict:
         "quiz": {
             "questions": 3,
             "pass_ratio": 0.6,
-            "bank": "profiles/focus-bank.sample.jsonl",
+            "bank": "focus-bank.sample.jsonl",
             "retry_same_question": 1,
         },
         "targets": [],

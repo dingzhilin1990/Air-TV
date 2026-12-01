@@ -102,10 +102,14 @@ HealthReport:
 
 ### 加一台新电视
 
-1. 跑 `tvops scan --export > profiles/<brand-model>.json`
+1. 跑 `tvops scan --export > /tmp/<brand-model>.json`
 2. 人工复核红/黄项，补 `purpose` 与 `reason`
 3. 在 `docs/knowledge/<brand-model>.md` 记一条机型档案
-4. 加进 `profiles/` 即完成，无需改代码
+4. 放进 `tvops/data/profiles/`（随包分发）；不想改包就放到任意目录，
+   用 `--profile /abs/path/x.json` 或 `TVOPS_DATA=<dir>` 指定
+
+> v0.2.0 起机型档案从仓库根 `profiles/` 移入 `tvops/data/profiles/`，
+> 以便 `pip install` 后仍能读到。旧写法 `--profile profiles/x.json` 仍兼容。
 
 ### 加一种新的清理动作
 

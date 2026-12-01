@@ -68,7 +68,7 @@ python -m tvops probe
 ## 第 3 步：只读扫描（零风险）
 
 ```bash
-python -m tvops scan --profile profiles/letv-f55.json
+python -m tvops scan --profile letv-f55
 ```
 
 **验收点**：
@@ -84,7 +84,7 @@ python -m tvops scan --profile profiles/letv-f55.json
 ## 第 4 步：生成计划（仍然零风险）
 
 ```bash
-python -m tvops plan --profile profiles/letv-f55.json --batch 3
+python -m tvops plan --profile letv-f55 --batch 3
 ```
 
 **验收点**：
@@ -128,7 +128,7 @@ TVOps 对应三层：
 
 ```bash
 # 留一份快照作为基准
-tvops snapshot create --profile profiles/letv-f55.json
+tvops snapshot create --profile letv-f55
 
 # 重启电视后
 tvops guard            # 看包有没有被装回来

@@ -11,7 +11,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tvops import dns, plan as plan_mod
+from tvops import dns, paths, plan as plan_mod
 from tvops.model import DeviceProfile, PackageEntry, Plan, Step
 from tvops.risk import Classifier, FORBIDDEN, GREEN, RED, YELLOW
 
@@ -562,8 +562,7 @@ class TestFocusPolicyAndPassword(unittest.TestCase):
 class TestFocusBankAndScope(unittest.TestCase):
     def test_sample_bank_is_valid(self):
         from tvops import focus as F
-        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                            "profiles", "focus-bank.sample.jsonl")
+        path = paths.focus_bank()
         items = F.load_bank(path)
         self.assertGreaterEqual(len(items), 20)
         self.assertEqual(F.validate_bank(items), [])
@@ -617,9 +616,7 @@ class TestFocusWeb(unittest.TestCase):
         from tvops import focus as F, focus_web
 
         pol = _focus_policy()
-        pol["quiz"]["bank"] = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            "profiles", "focus-bank.sample.jsonl")
+        pol["quiz"]["bank"] = paths.focus_bank()
         with tempfile.TemporaryDirectory() as d:
             httpd, tok, _ = focus_web.build_server(
                 FakeAdb({}), pol, os.path.join(d, "focus-state.json"),

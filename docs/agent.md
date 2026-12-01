@@ -60,17 +60,17 @@ python -m tvops connect <IP>
 python -m tvops probe
 
 # 3. 扫描（只读），把结果给用户看
-python -m tvops scan --profile profiles/<机型>.json
+python -m tvops scan --profile <机型>
 
 # 4. 生成计划（dry-run），逐条向用户解释要卸什么、为什么
-python -m tvops plan --profile profiles/<机型>.json --batch 5
+python -m tvops plan --profile <机型> --batch 5
 
 # 5. 用户确认后才执行
 python -m tvops apply --plan .tvops/plan-<机型>.json --yes
 
 # 6. 验证 + 留快照
 python -m tvops verify
-python -m tvops snapshot create --profile profiles/<机型>.json
+python -m tvops snapshot create --profile <机型>
 
 # 7. 收尾：先确认没有遗留，再决定是否关 ADB
 python -m tvops handover

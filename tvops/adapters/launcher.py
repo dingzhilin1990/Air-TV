@@ -1,7 +1,7 @@
 """桌面适配器：把 9 个桌面项目统一成一个接口。
 
 设计要点：
-1. **数据驱动**——项目差异写在 profiles/launchers.json，不在代码里堆 if/else
+1. **数据驱动**——项目差异写在 data/profiles/launchers.json，不在代码里堆 if/else
 2. **包名可空**——安装前后对比 pm list packages 自动反查，不依赖预知包名
 3. **校验优先**——有 sha256 就强制校验，没有则明确告警（不静默放行）
 4. **失败可退**——set_home 前必须记录 original_home，rollback 才能生效
@@ -19,11 +19,10 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
-from .. import recon
+from .. import paths, recon
 from ..model import Check
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-REGISTRY = os.path.join(ROOT, "profiles", "launchers.json")
+REGISTRY = paths.launchers_registry()
 
 
 def registry_path() -> str:

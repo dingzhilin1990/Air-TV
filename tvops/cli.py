@@ -14,6 +14,7 @@ from typing import List, Optional
 from . import (__version__, adbguide, dns, guard, handover, netblock,
                plan as plan_mod, recon, restore, sigcheck, verify)
 from . import focus as focus_mod
+from . import paths
 from . import focus_web
 from . import install as installer
 from .workflows import reskin as reskin_wf
@@ -23,7 +24,7 @@ from .risk import Classifier
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE_DIR = ".tvops"
-DEFAULT_PROFILE = os.path.join(ROOT, "profiles", "generic-androidtv.json")
+DEFAULT_PROFILE = paths.generic_profile()
 
 
 # ---------------- 基础工具 ----------------
@@ -157,12 +158,14 @@ def cmd_probe(args) -> int:
 
 def cmd_scan(args) -> int:
     # 显式给了 --profile 就必须存在：静默回退到通用 profile 会让分级结果不可信
-    if args.profile and not os.path.exists(args.profile):
+    profile_path = paths.profile_path(args.profile)
+    if args.profile and not os.path.exists(profile_path):
         print("❌ profile 不存在：%s" % args.profile)
-        print("   可用：ls profiles/")
+        print("   内置机型：%s" % ", ".join(sorted(
+            os.path.splitext(f)[0] for f in os.listdir(paths.PROFILES_DIR)
+            if f.endswith(".json") and not f.startswith(("launchers", "focus")))))
         return 2
     client = _adb(args)
-    profile_path = args.profile or DEFAULT_PROFILE
     profile = _load_profile(profile_path) if os.path.exists(profile_path) else {}
     classifier = Classifier(profile)
     entries = recon.build_entries(client, profile, classifier, profile.get("purposes", {}))
@@ -198,7 +201,7 @@ def cmd_scan(args) -> int:
 
 def cmd_plan(args) -> int:
     client = _adb(args)
-    profile_path = args.profile or DEFAULT_PROFILE
+    profile_path = paths.profile_path(args.profile)
     profile = _load_profile(profile_path)
     classifier = Classifier(profile)
     prof = recon.probe(client, profile.get("launcher", ""))
@@ -254,8 +257,10 @@ def cmd_apply(args) -> int:
 def cmd_verify(args) -> int:
     client = _adb(args)
     launcher = ""
-    if args.profile and os.path.exists(args.profile):
-        launcher = _load_profile(args.profile).get("launcher", "")
+    if args.profile:
+        pp = paths.profile_path(args.profile)
+        if os.path.exists(pp):
+            launcher = _load_profile(pp).get("launcher", "")
     report = verify.run(client, launcher)
     print(report.summary())
     print("-" * 72)
@@ -285,7 +290,7 @@ def cmd_snapshot(args) -> int:
         return 0
 
     client = _adb(args)
-    profile_path = args.profile or DEFAULT_PROFILE
+    profile_path = paths.profile_path(args.profile)
     profile = _load_profile(profile_path) if os.path.exists(profile_path) else {}
     entries = recon.build_entries(client, profile, Classifier(profile), profile.get("purposes", {}))
     prof = recon.probe(client, profile.get("launcher", ""))
@@ -451,12 +456,7 @@ def _focus_load(args):
 
 def _focus_bank_path(pol, override: str = "") -> str:
     p = override or (pol.get("quiz") or {}).get("bank") or ""
-    if not p:
-        return ""
-    if os.path.isabs(p) or os.path.exists(p):
-        return p
-    alt = os.path.join(ROOT, p)
-    return alt if os.path.exists(alt) else p
+    return paths.focus_bank(p)
 
 
 def _focus_init(args) -> int:
@@ -696,7 +696,7 @@ def _focus_bank(args) -> int:
         except (OSError, ValueError):
             pol = None
     path = (args.bank or (_focus_bank_path(pol) if pol else "")
-            or os.path.join(ROOT, "profiles", "focus-bank.sample.jsonl"))
+            or paths.focus_bank())
     if not os.path.exists(path):
         print("❌ 题库不存在：%s" % path)
         return 2

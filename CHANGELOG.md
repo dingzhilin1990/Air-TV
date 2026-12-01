@@ -33,6 +33,15 @@
 - 手机答题页：随机 token、Host 校验、只绑局域网、POST 限长
 - 非交互输出强制 UTF-8，避免 Windows 重定向时 emoji 抛 `UnicodeEncodeError`
 
+### 打包与分发
+
+- 新增 `pyproject.toml` + `MANIFEST.in`：`pip install .` / `pipx install` 可用，
+  生成 `tvops` 命令；已在一台干净 venv 里装过并验证 `--version` / `reskin list` / `focus bank`
+- 机型档案从仓库根 `profiles/` 移入包内 `tvops/data/profiles/`，随 wheel 分发
+- 新增 `tvops/paths.py` 统一定位数据：支持 `letv-f55`、`letv-f55.json`、
+  `profiles/letv-f55.json` 三种写法，旧文档不用改
+- 可用 `TVOPS_DATA` / `TVOPS_LAUNCHERS` 覆盖数据目录，放自己的机型库
+
 ### 文档
 
 - 新增 `docs/FOCUS.md`、`docs/ADB-ENABLE.md`、`docs/ONBOARDING.md`、`docs/VERIFICATION.md`

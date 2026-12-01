@@ -40,8 +40,9 @@ print(bad or "✅ 0 个失效链接")
 
 ## 2. 软件层（发 1.0 前必须）
 
-- [ ] `pyproject.toml` + `console_scripts`：`pipx install .` 可用
-      （前置：`profiles/` 移进包内，或改为 `importlib.resources` 读取）
+- [x] `pyproject.toml` + `console_scripts`：`pipx install .` 可用
+      （v0.2.0 已完成：数据移入 `tvops/data/profiles/`，由 `tvops/paths.py` 定位；
+      已在干净 venv 验证 `tvops --version` / `reskin list` / `focus bank`）
 - [ ] CI 通过（`.github/workflows/ci.yml`：Ubuntu + Windows × 3.9/3.13）
 - [ ] 打 tag：`git tag -a v0.2.0 -m "..."` 并推送
 - [ ] Release 附 `SHA256SUMS`（对应我们自己打包的产物）
@@ -71,8 +72,8 @@ print(bad or "✅ 0 个失效链接")
 |---|---|
 | 1-9 硬门槛 | ✅ |
 | 10 有远端 | ❌ 未推送（连接器只读） |
-| pipx 安装 | ❌ 未做 |
-| CI | ⚠️ 已写，未跑过（依赖先推送） |
+| pipx 安装 | ✅ 已做（venv 实测） |
+| CI | ⚠️ 已写（含打包作业），未跑过（依赖先推送） |
 | 真机验证 | ⚠️ 乐视 F55 部分完成；apply/focus/install 未跑全链路 |
 
 **结论：可开源，但只能标 v0.2.x；不够 1.0。**

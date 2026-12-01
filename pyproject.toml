@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tvops"
+dynamic = ["version"]
+description = "Android TV 治理控制台：去广告 · 计划 · 验证 · 守护 · 回滚（无 root，全程可逆）"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "neal (丁智林)" }]
+keywords = ["android-tv", "adb", "debloat", "launcher", "parental-control", "google-tv"]
+dependencies = []
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: System :: Systems Administration",
+    "Topic :: Utilities",
+]
+
+[project.scripts]
+tvops = "tvops.cli:main"
+
+[tool.setuptools]
+packages = ["tvops", "tvops.adapters", "tvops.workflows"]
+include-package-data = true
+
+[tool.setuptools.dynamic]
+version = { attr = "tvops.__version__" }
+
+[tool.setuptools.package-data]
+tvops = ["data/profiles/*.json", "data/profiles/*.jsonl"]
