@@ -3,7 +3,32 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.2.2] — 2026-12-01
+
+修复 0.2.1 没修干净的那件事。
+
+### 根因
+
+0.2.1 用 `isatty()` 决定要不要切编码。但 Windows 上 `> NUL` 重定向时，
+NUL 是**字符设备**，`isatty()` 返回 `True`，守卫被跳过，仍然用 cp1252 写 emoji → 崩。
+CI 的 `python -m tvops dns --export adguard > /dev/null` 正好踩中。
+
+### 修复
+
+- 不再猜"是不是控制台"，改成**探测当前编码能不能写出 `▶✅⛔`**：
+  能写就不动（正常 UTF-8 终端零副作用），不能写才切 UTF-8；
+  连 `reconfigure` 都不支持时退到 `errors="replace"`，保证永不抛异常
+- 新增回归测试：用假 stream 验证"只切写不出 emoji 的那一个，不动 UTF-8 流"
+
+### 验证
+
+`PYTHONIOENCODING=cp1252` 下分别重定向到 NUL / 普通文件，`dns`、`reskin list`、
+81 项测试全部通过。
+
 ## [0.2.1] — 2026-12-01
+
+> ⚠️ 该版本的修复不完整（依赖 `isatty()`），Windows CI 仍红。请用 0.2.2。
+
 
 修复第一次跑 CI 暴露的两个发布问题。
 

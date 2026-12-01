@@ -771,5 +771,33 @@ class TestFocusEntertainment(unittest.TestCase):
         self.assertEqual(adb.disabled, set())
 
 
+class TestOutputEncoding(unittest.TestCase):
+    """Windows 重定向到 NUL 时 isatty() 为 True，0.2.1 因此没生效。
+    现在按"能不能编码探针"判断，这里钉住该行为。"""
+
+    def test_only_switch_streams_that_cannot_encode(self):
+        import sys
+        import tvops
+
+        class Fake:
+            def __init__(self, enc):
+                self.encoding = enc
+                self.calls = []
+
+            def reconfigure(self, **kw):
+                self.calls.append(kw)
+
+        bad, good = Fake("cp1252"), Fake("utf-8")
+        old = (sys.stdout, sys.stderr)
+        sys.stdout, sys.stderr = bad, good
+        try:
+            tvops._force_utf8()
+        finally:
+            sys.stdout, sys.stderr = old
+        self.assertEqual(bad.calls[0]["encoding"], "utf-8")
+        self.assertEqual(bad.calls[0]["errors"], "replace")
+        self.assertEqual(good.calls, [], "UTF-8 流不该被动")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
