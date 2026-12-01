@@ -7,7 +7,7 @@ name = "tvops"
 dynamic = ["version"]
 description = "Android TV 治理控制台：去广告 · 计划 · 验证 · 守护 · 回滚（无 root，全程可逆）"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "neal (丁智林)" }]
 keywords = ["android-tv", "adb", "debloat", "launcher", "parental-control", "google-tv"]
@@ -20,6 +20,10 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: System :: Systems Administration",
     "Topic :: Utilities",
 ]

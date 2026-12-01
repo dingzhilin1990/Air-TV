@@ -9,7 +9,7 @@ pipx install tvops      # 或 pip install --user tvops
 tvops --version
 ```
 
-零第三方依赖，Python 3.9+。也可 clone 后 `python -m tvops`。
+零第三方依赖，Python 3.10+。也可 clone 后 `python -m tvops`。
 
 ## 能干什么
 

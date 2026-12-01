@@ -3,6 +3,24 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.2.1] — 2026-12-01
+
+修复第一次跑 CI 暴露的两个发布问题。
+
+### 修复
+
+- **Windows 下输出 emoji 崩溃**：管道/重定向时默认编码是 cp936/cp1252，
+  打印 `▶ ✅ ⛔` 会抛 `UnicodeEncodeError`。0.2.0 只在 CLI 入口加了守卫，
+  库调用和测试没保护。改为在包导入时把**非交互**输出切到 UTF-8（`errors="replace"`），
+  覆盖 CLI / 库 / 测试三条入口
+- **CI 矩阵去掉 3.9**：ubuntu 26.04 没有 Python 3.9 预编译包导致 setup-python 失败。
+  `requires-python` 同步改为 `>=3.10`
+
+### 验证
+
+本地用 `PYTHONIOENCODING=cp1252 python tests/test_smoke.py` 复现失败，
+修复后 81 项全绿；CI 的打包作业（wheel → 干净 venv → 任意目录运行）在 0.2.0 已通过。
+
 ## [0.2.0] — 2026-12-01
 
 首个可公开的版本。相对 0.1.0 的变化较大，按"能力"归类。

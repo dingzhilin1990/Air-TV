@@ -43,7 +43,7 @@ print(bad or "✅ 0 个失效链接")
 - [x] `pyproject.toml` + `console_scripts`：`pipx install .` 可用
       （v0.2.0 已完成：数据移入 `tvops/data/profiles/`，由 `tvops/paths.py` 定位；
       已在干净 venv 验证 `tvops --version` / `reskin list` / `focus bank`）
-- [ ] CI 通过（`.github/workflows/ci.yml`：Ubuntu + Windows × 3.9/3.13）
+- [ ] CI 通过（`.github/workflows/ci.yml`：Ubuntu + Windows × 3.10/3.13）
 - [ ] 打 tag：`git tag -a v0.2.0 -m "..."` 并推送
 - [ ] Release 附 `SHA256SUMS`（对应我们自己打包的产物）
 

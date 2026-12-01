@@ -148,14 +148,14 @@ cd tvops
 python -m pip install .
 ```
 
-零第三方依赖，Python 3.9+。不想装也行：clone 后在目录内用 `python -m tvops`，
+零第三方依赖，Python 3.10+。不想装也行：clone 后在目录内用 `python -m tvops`，
 与 `tvops` 完全等价（下文示例统一写 `tvops`）。
 
 运行产物都在**当前目录**的 `.tvops/`（快照、计划、报告、状态），已加入 `.gitignore`。
 
 ### 环境
 
-- Python **3.9+**（零第三方依赖）
+- Python **3.10+**（零第三方依赖）
 - `adb`（Android platform-tools），或在配置里指定绝对路径
 - 电视与电脑同一局域网，已开启 ADB 调试
 
