@@ -143,7 +143,7 @@ tvops --version
 从源码装：
 
 ```bash
-git clone https://github.com/<owner>/tvops.git
+git clone https://github.com/dingzhilin1990/tvops.git
 cd tvops
 python -m pip install .
 ```
