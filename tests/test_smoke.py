@@ -294,7 +294,7 @@ class TestSignaturePin(unittest.TestCase):
 class TestHandoverGuard(unittest.TestCase):
     def test_proxy_residue_is_hard_fail(self):
         from tvops import handover
-        adb = FakeAdb({"http_proxy": "192.168.0.101:8889"})
+        adb = FakeAdb({"http_proxy": "192.0.2.10:8889"})
         checks = handover.residue(adb)
         proxy = [c for c in checks if "代理" in c.name][0]
         self.assertFalse(proxy.passed)
@@ -309,7 +309,7 @@ class TestHandoverGuard(unittest.TestCase):
 
     def test_refuse_close_when_residue(self):
         from tvops import handover
-        adb = FakeAdb({"http_proxy": "192.168.0.101:8889"})
+        adb = FakeAdb({"http_proxy": "192.0.2.10:8889"})
         r = handover.close_adb(adb, yes=True, logger=lambda *_: None)
         self.assertFalse(r["ok"])
         self.assertIn("代理", str(r["error"]))

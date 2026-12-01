@@ -15,7 +15,7 @@
 
 用法（CLI）：
     tvops proxy serve  --mode block --port 8889
-    tvops proxy apply  --host-ip 192.168.0.101 --port 8889
+    tvops proxy apply  --host-ip 192.0.2.10 --port 8889
     tvops proxy revert
 """
 from __future__ import annotations

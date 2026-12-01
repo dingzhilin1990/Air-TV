@@ -156,6 +156,11 @@ def cmd_probe(args) -> int:
 
 
 def cmd_scan(args) -> int:
+    # 显式给了 --profile 就必须存在：静默回退到通用 profile 会让分级结果不可信
+    if args.profile and not os.path.exists(args.profile):
+        print("❌ profile 不存在：%s" % args.profile)
+        print("   可用：ls profiles/")
+        return 2
     client = _adb(args)
     profile_path = args.profile or DEFAULT_PROFILE
     profile = _load_profile(profile_path) if os.path.exists(profile_path) else {}
@@ -220,6 +225,11 @@ def cmd_plan(args) -> int:
 
 
 def cmd_apply(args) -> int:
+    # 先校验输入，再连设备：否则用户把路径写错时会看到"没有可用设备"，误导排查
+    if not os.path.exists(args.plan):
+        print("❌ 计划文件不存在：%s" % args.plan)
+        print("   先生成：python -m tvops plan --profile profiles/<机型>.json")
+        return 2
     client = _adb(args)
     built = plan_mod.Plan.load(args.plan)
     print(f"准备执行 {os.path.basename(args.plan)}："
@@ -777,6 +787,9 @@ def cmd_focus(args) -> int:
 
 
 def cmd_install(args) -> int:
+    if not os.path.isfile(args.apk):
+        print("❌ APK 不存在：%s" % args.apk)
+        return 2
     client = _adb(args)
     r = installer.install_apk(client, args.apk, grant=not args.no_grant,
                               state_dir=STATE_DIR)
@@ -986,6 +999,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    # Windows 下把输出重定向到文件时，默认编码可能是 cp936，emoji 会抛
+    # UnicodeEncodeError。仅在非交互（重定向/管道）时强制 UTF-8，不动控制台。
+    try:
+        if not sys.stdout.isatty():
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+            sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError, OSError):
+        pass
+
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

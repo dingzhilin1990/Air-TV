@@ -1,0 +1,52 @@
+# 更新日志
+
+本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
+`MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
+
+## [0.2.0] — 2026-12-01
+
+首个可公开的版本。相对 0.1.0 的变化较大，按"能力"归类。
+
+### 新增命令
+
+- `reskin`：装桌面 → 核对签名 → 设 Home → 三层验收 → 失败回滚；
+  检测 CVTE 板卡、`setupwraith` 持有 Wi-Fi、创维/酷开/TCL/小米的 HOME 限制
+- `sig`：签名指纹核对（从 `dumpsys` 取 `PackageSignatures`，首次记录、之后比对）
+- `handover`：收尾检查（代理/ADB/网络端口），代理未清时拒绝关 ADB
+- `install`：通用 APK 安装，失败码翻译成动作
+- `focus`：儿童模式（时段 + 每日配额 + 答题解锁 + 手机答题页 + 真机自检）
+- `adb-guide`：开发者选项被隐藏时的 9 条路径 + 分品牌步骤
+- `doctor --ensure-adb`：清理前确认救援通道
+
+### 行为变更（重要）
+
+- **`apply` 默认改为 `disable`**（`pm disable-user`），回滚是 `pm enable` 一步；
+  `--action uninstall` 降为可选。原因见 `docs/SAFETY.md` 第 1、4 节
+- `restore` 识别"包还在但被禁用"的状态，走 `pm enable`，不再误判为"已安装，跳过"
+- `risk` 补齐硬禁清单：`permissioncontroller`、`android.ext.*`、
+  `com.google.android.overlay.modules.*`、工厂包、CVTE 原厂桌面
+
+### 安全
+
+- 硬禁清单在 `apply` 内做纵深防御：即使计划文件被改坏也拒绝执行
+- `focus` 的 `targets` 双重校验（策略校验 + 执行前 `_refuse`）
+- 手机答题页：随机 token、Host 校验、只绑局域网、POST 限长
+- 非交互输出强制 UTF-8，避免 Windows 重定向时 emoji 抛 `UnicodeEncodeError`
+
+### 文档
+
+- 新增 `docs/FOCUS.md`、`docs/ADB-ENABLE.md`、`docs/ONBOARDING.md`、`docs/VERIFICATION.md`
+- 新增 `docs/knowledge/`：回推对抗、广告链路、代理实测、乐视 F55、
+  CleanYourTV / SmartTube / PoHW / Quiet TV 调研、HOME 接管三种解法
+- 明确"验证范围"：哪些真机测过、哪些没有（`docs/VERIFICATION.md`）
+
+### 已知限制
+
+- 未提供 pip/pipx 安装包；需 clone 后在目录内 `python -m tvops`
+- 真机验证不完整：`apply`、`install`、`focus`、`handover --close-adb` 均未在真机跑全链路
+- 无 root 时设备侧无法根治开机广告（能力边界，见 `docs/knowledge/push-back.md`）
+
+## [0.1.0] — 2026-11-11
+
+初始版本：`discover` / `connect` / `probe` / `scan` / `plan` / `apply` / `verify` /
+`snapshot` / `restore` / `guard` / `dns` / `proxy` / `doctor`，以及三个机型 profile。

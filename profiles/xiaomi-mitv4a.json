@@ -4,7 +4,7 @@
   "brand": "Xiaomi",
   "launcher": "com.mitv.tvhome",
   "notes": [
-    "用户实机：主卧 192.168.1.98，Android 6.0.1。",
+    "用户实机：Android 6.0.1（IP 已脱敏）。",
     "小米桌面本身是广告载体，但卸载 com.mitv.tvhome 会失去 Home，换 Aerial 后可保留不卸。",
     "com.miui.systemAdSolution 是小米广告投放，优先 disable 而非 uninstall。"
   ],

@@ -84,7 +84,7 @@ tvops dns --export router     # 通用路由器域名黑名单
 
 ```bash
 tvops proxy serve --mode observe --port 8889   # 先取证：看清电视在请求什么
-tvops proxy apply --host-ip 192.168.0.101      # 让电视走代理
+tvops proxy apply --host-ip <pc-ip>      # 让电视走代理
 tvops proxy revert                             # 用完立刻清（否则电视断网）
 ```
 
@@ -133,6 +133,28 @@ tvops proxy revert                             # 用完立刻清（否则电视�
 
 ## 四、快速开始
 
+### 安装
+
+不打包、不装依赖，clone 后直接在目录里跑：
+
+```bash
+git clone https://github.com/<owner>/tvops.git
+cd tvops
+python -m tvops --version
+```
+
+**下文示例里的 `tvops` 等价于 `python -m tvops`。** 想少打字就加个别名：
+
+```bash
+# Git Bash / macOS / Linux
+alias tvops="python -m tvops"
+# PowerShell（写进 $PROFILE）
+function tvops { python -m tvops @args }
+```
+
+运行产物都在当前目录的 `.tvops/`（快照、计划、报告、状态），已加入 `.gitignore`。
+**暂未提供 pipx 安装**：`profiles/` 与代码同级，打包需要先把数据移进包内（见 ROADMAP）。
+
 ### 环境
 
 - Python **3.9+**（零第三方依赖）
@@ -167,6 +189,30 @@ python -m tvops handover --close-adb --yes   # 关掉之后就不能远程操作
 > 只有"禁用不管用"时才加 `--action uninstall`。它更彻底，但还原要装回 APK，
 > 且会生成 `/data/app` 副本——这是乐视崩溃循环的成因（见 `docs/SAFETY.md` 第 4 节）。
 
+### 命令一览
+
+| 命令 | 作用 | 需要设备 |
+|---|---|:--:|
+| `discover` | 扫局域网内开放 ADB 的电视 | — |
+| `connect` | 连接指定 IP | — |
+| `probe` | 读设备指纹与广告属性 | ✅ |
+| `doctor` | 环境自检；`--ensure-adb` 保住救援通道 | 可选 |
+| `scan` | 扫描包并按三色分级（只读） | ✅ |
+| `plan` | 生成变更计划（默认 dry-run） | ✅ |
+| `apply` | 执行计划（默认 disable，分批 + 门禁 + 回滚） | ✅ |
+| `verify` | 健康检查；`--report` 导出 Markdown | ✅ |
+| `snapshot` | 快照（`--mirror` 双写到电视） | ✅ |
+| `restore` | 还原（禁用走 enable，卸载走两步装回） | ✅ |
+| `guard` | 检测/处理包被静默装回（`--explain` 归因） | ✅ |
+| `reskin` | 换桌面：装 → 签名 → 设 Home → 三层验收 | ✅ |
+| `install` | 装任意 APK，失败码翻译 | ✅ |
+| `focus` | 儿童模式：限时 + 答题解锁 + 真机自检 | ✅ |
+| `proxy` | 本机 HTTP 代理：取证 / 拦截 | ✅ |
+| `dns` | 导出网关阻断规则（AdGuard/hosts/router） | — |
+| `sig` | 签名指纹核对 | ✅ |
+| `handover` | 收尾：残留检查，必要时关 ADB | ✅ |
+| `adb-guide` | 开 ADB 的 9 条路径 + 分品牌步骤 | 可选 |
+
 ### 管住看电视（可选，儿童模式）
 
 ```bash
@@ -193,7 +239,7 @@ python -m tvops install --apk PoHW-v1.3.5.apk    # 儿童防沉迷 / 播放器 /
 ```bash
 # 先取证：看清电视到底在请求什么
 python -m tvops proxy serve --mode observe --port 8889
-python -m tvops proxy apply --host-ip 192.168.0.101
+python -m tvops proxy apply --host-ip <pc-ip>
 python -m tvops proxy revert          # ★ 用完立刻清，否则电视断网
 
 # 再拦截

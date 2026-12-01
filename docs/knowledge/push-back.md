@@ -76,7 +76,7 @@ TVOps：`tvops guard --heal` 定期执行。缺点：每次开机都会被推一
 python tvproxy.py --mode block --port 8889
 
 # 2. 电视指向代理（shell 有 WRITE_SECURE_SETTINGS，可写）
-adb shell settings put global http_proxy 192.168.0.101:8889
+adb shell settings put global http_proxy <pc-ip>:8889
 
 # 3. 取消
 adb shell settings put global http_proxy :0

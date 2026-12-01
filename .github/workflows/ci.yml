@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: py${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: 语法检查
+        run: python -m compileall -q tvops
+
+      - name: 冒烟测试（不需要设备）
+        run: python tests/test_smoke.py
+
+      - name: 离线命令可用性
+        shell: bash
+        run: |
+          python -m tvops --version
+          python -m tvops reskin list
+          python -m tvops dns --export adguard > /dev/null
+          python -m tvops focus bank

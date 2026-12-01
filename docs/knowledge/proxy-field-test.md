@@ -12,15 +12,15 @@
 |---|---|---|
 | `iptables -L` | ❌ | `can't initialize iptables table 'filter': Permission denied (you must be root)` |
 | `iptables -A OUTPUT -j DROP` | ❌ | 同上，exit=3 |
-| `ndc resolver setnetdns 100 '' 192.168.0.101` | ❌ | `Error connecting (Permission denied)` |
-| `setprop net.dns1 192.168.0.101` | ❌ | 执行成功但读回仍是 `47.102.184.147` |
+| `ndc resolver setnetdns 100 '' <pc-ip>` | ❌ | `Error connecting (Permission denied)` |
+| `setprop net.dns1 <pc-ip>` | ❌ | 执行成功但读回仍是 `47.102.184.147` |
 | 改 `/system/etc/hosts` | ❌ | 只读分区 |
 | `settings put global http_proxy` | ✅ | 可写，且**系统代理对 Java 层生效** |
 
 **前置条件验证**（很重要，之前因跨网段失败过）：
 
 ```
-电视 ping 本机 192.168.0.101  → 0% packet loss, rtt 2.4ms   ✅
+电视 ping 本机 <pc-ip>  → 0% packet loss, rtt 2.4ms   ✅
 电视 toybox nc 本机 8889      → HTTP/1.1 200 OK ... TVOPS     ✅
 ```
 
@@ -36,7 +36,7 @@
 # 电脑
 python tvproxy.py --mode block --port 8889
 # 电视
-adb shell settings put global http_proxy 192.168.0.101:8889
+adb shell settings put global http_proxy <pc-ip>:8889
 ```
 
 ### 拦截结果（真实日志）
@@ -109,13 +109,13 @@ adb shell settings put global http_proxy 192.168.0.101:8889
 ```bash
 # 1. 观察模式：先看清电视在请求什么（安全，不拦截）
 tvops proxy serve --mode observe --port 8889
-tvops proxy apply --host-ip 192.168.0.101 --port 8889
+tvops proxy apply --host-ip <pc-ip> --port 8889
 # 等待 2-3 分钟，看终端输出的域名列表
 tvops proxy revert        # ★ 用完立刻清，否则电视断网
 
 # 2. 拦截模式
 tvops proxy serve --mode block --port 8889
-tvops proxy apply --host-ip 192.168.0.101 --port 8889
+tvops proxy apply --host-ip <pc-ip> --port 8889
 # 验证完
 tvops proxy revert
 ```
