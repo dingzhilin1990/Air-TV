@@ -1,5 +1,7 @@
 # TVOps — Android TV 治理控制台
 
+[![CI](https://github.com/dingzhilin1990/tvops/actions/workflows/ci.yml/badge.svg)](https://github.com/dingzhilin1990/tvops/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/badge/python-3.10%2B-blue)](https://github.com/dingzhilin1990/tvops) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 > 把「去广告 / 去臃肿 / 换桌面 / 屏保美化」串成一条可计划、可验证、可回滚、可自愈的流水线。
 > **不 root、不刷机、不删系统文件**，所有变更都能一键还原。
 
