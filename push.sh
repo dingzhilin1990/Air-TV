@@ -8,7 +8,7 @@
 set -e
 
 OWNER="dingzhilin1990"
-REPO="${1:-tvops}"
+REPO="${1:-airtv}"
 DESC="Android TV 治理控制台：去广告 · 计划 · 验证 · 守护 · 回滚。无 root，全程可逆。"
 
 echo "▶ 1/3 检查登录状态"

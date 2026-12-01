@@ -16,7 +16,7 @@
 | LG webOS (3+) | HTML/CSS/JS `.ipk` | LG Developer Mode |
 | Samsung Tizen (2015+) | `.wgt` | TizenBrew |
 
-**与 TVOps 的关系：又一个"桌面层"项目，但它的三个工程手法值得直接抄。**
+**与 Air-TV 的关系：又一个"桌面层"项目，但它的三个工程手法值得直接抄。**
 
 ---
 
@@ -34,7 +34,7 @@ Free My TV 的 APK **不用电脑**，它在电视内部连自己的 adbd：
 
 **为什么这条对我们最重要**：
 
-TVOps 现在所有能力都依赖**电脑跑 adb**。这就是为什么：
+Air-TV 现在所有能力都依赖**电脑跑 adb**。这就是为什么：
 - `guard --watch` 需要电脑常开
 - `proxy` 方案一停电脑，电视就断网
 - 用户出差/关机时，回推的包没人清
@@ -68,7 +68,7 @@ Free My TV 有一个**独立进程**的 Watchdog：5 分钟内崩溃 3 次，自
 
 改进方向（已落地一部分）：
 1. 一批失败 → 回滚该批 → **回滚后再 verify 一次**
-2. 回滚后仍不健康 → 立即中止，提示 `tvops restore --last`
+2. 回滚后仍不健康 → 立即中止，提示 `airtv restore --last`
 3. 连续 2 批失败 → 中止，不再继续
 
 ---
@@ -77,7 +77,7 @@ Free My TV 有一个**独立进程**的 Watchdog：5 分钟内崩溃 3 次，自
 
 | 做法 | 说明 | 我们的落地 |
 |---|---|---|
-| **关闭状态表存在 TV 侧** | `pm disable-user` 的状态记在 TV 的 settings 里，重装 App 后仍能恢复 | snapshot 双写：本地 JSON + 设备 `/sdcard/.tvops/`，换电脑也能恢复 |
+| **关闭状态表存在 TV 侧** | `pm disable-user` 的状态记在 TV 的 settings 里，重装 App 后仍能恢复 | snapshot 双写：本地 JSON + 设备 `/sdcard/.airtv/`，换电脑也能恢复 |
 | **PROTECTED 保护列表** | 画面、声音、输入、遥控配对、Google 服务、Play Store、系统组件、工厂菜单**永不关闭** | 补进 `risk.py` 的 forbidden 清单 |
 | **TCL 后台限制的解法** | `appops set <pkg> AUTO_START allow` / `APP_AUTO_START allow` | 写入机型知识库（TCL 章节） |
 | **保护列表按类别组织** | 不是一堆包名，而是"画面/声音/输入/遥控…"分类 | forbidden 清单也按类别注释 |

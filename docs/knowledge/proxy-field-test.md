@@ -21,7 +21,7 @@
 
 ```
 电视 ping 本机 <pc-ip>  → 0% packet loss, rtt 2.4ms   ✅
-电视 toybox nc 本机 8889      → HTTP/1.1 200 OK ... TVOPS     ✅
+电视 toybox nc 本机 8889      → HTTP/1.1 200 OK ... AIRTV     ✅
 ```
 
 同网段下 IP 层和 TCP 都通，Windows 防火墙未拦截。
@@ -108,16 +108,16 @@ adb shell settings put global http_proxy <pc-ip>:8889
 
 ```bash
 # 1. 观察模式：先看清电视在请求什么（安全，不拦截）
-tvops proxy serve --mode observe --port 8889
-tvops proxy apply --host-ip <pc-ip> --port 8889
+airtv proxy serve --mode observe --port 8889
+airtv proxy apply --host-ip <pc-ip> --port 8889
 # 等待 2-3 分钟，看终端输出的域名列表
-tvops proxy revert        # ★ 用完立刻清，否则电视断网
+airtv proxy revert        # ★ 用完立刻清，否则电视断网
 
 # 2. 拦截模式
-tvops proxy serve --mode block --port 8889
-tvops proxy apply --host-ip <pc-ip> --port 8889
+airtv proxy serve --mode block --port 8889
+airtv proxy apply --host-ip <pc-ip> --port 8889
 # 验证完
-tvops proxy revert
+airtv proxy revert
 ```
 
 ⚠️ **顺序不能反**：必须先 `apply`（设代理）→ 保持 `serve` 运行 → 最后 `revert`（清代理）→ 再停 `serve`。

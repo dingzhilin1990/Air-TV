@@ -116,7 +116,7 @@ def to_markdown(report: HealthReport, device: Optional[dict] = None) -> str:
     """把健康检查渲染成可直接贴到 Issue 里的 Markdown 报告。"""
     dev = device or {}
     lines = [
-        "# TVOps 诊断报告",
+        "# Air-TV 诊断报告",
         "",
         "| 项 | 值 |",
         "|---|---|",
@@ -138,12 +138,12 @@ def to_markdown(report: HealthReport, device: Optional[dict] = None) -> str:
         lines += ["", "## 修复建议", ""]
         for c in bad:
             lines.append(f"- **{c.name}**：{c.fix}")
-    lines += ["", "> 本报告由 TVOps 本地生成，不含任何上传行为。分享前请自行删去 MAC / 序列号等隐私字段。"]
+    lines += ["", "> 本报告由 Air-TV 本地生成，不含任何上传行为。分享前请自行删去 MAC / 序列号等隐私字段。"]
     return "\n".join(lines)
 
-def save_report(report: HealthReport, out_dir: str = ".tvops/reports",
+def save_report(report: HealthReport, out_dir: str = ".airtv/reports",
                 device: Optional[dict] = None) -> str:
-    """写入 .tvops/reports/，保留历史，便于对比"变好了还是变坏了"。"""
+    """写入 .airtv/reports/，保留历史，便于对比"变好了还是变坏了"。"""
     os.makedirs(out_dir, exist_ok=True)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     path = os.path.join(out_dir, "health-%s.md" % stamp)

@@ -25,13 +25,13 @@ def _dir(out_dir: str) -> str:
 
 def _mirror(local_path: str, adb: Adb) -> bool:
     try:
-        adb.shell("mkdir -p /sdcard/.tvops", 20)
-        return adb.push(local_path, "/sdcard/.tvops/" + os.path.basename(local_path))
+        adb.shell("mkdir -p /sdcard/.airtv", 20)
+        return adb.push(local_path, "/sdcard/.airtv/" + os.path.basename(local_path))
     except Exception:
         return False
 
 def create(adb: Adb, profile: DeviceProfile, entries: List[PackageEntry],
-           out_dir: str = ".tvops", mirror: bool = False) -> str:
+           out_dir: str = ".airtv", mirror: bool = False) -> str:
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     sid = f"{stamp}-{profile.slug()[:16] or 'device'}"
     data = {
@@ -51,7 +51,7 @@ def create(adb: Adb, profile: DeviceProfile, entries: List[PackageEntry],
         _mirror(path, adb)
     return path
 
-def list_all(out_dir: str = ".tvops") -> List[Dict]:
+def list_all(out_dir: str = ".airtv") -> List[Dict]:
     out = []
     if not os.path.isdir(out_dir):
         return out
@@ -67,7 +67,7 @@ def list_all(out_dir: str = ".tvops") -> List[Dict]:
                 continue
     return out
 
-def latest_path(out_dir: str = ".tvops") -> str:
+def latest_path(out_dir: str = ".airtv") -> str:
     items = list_all(out_dir)
     return items[-1]["path"] if items else ""
 

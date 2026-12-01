@@ -19,7 +19,7 @@
 | [tv-detox](https://github.com/Ansub/tv-detox) | 1.7K | 清理 | AI 提示词驱动 + 极简启动器 | 无（AI 路径） |
 | [android-tv-developer-enabler](https://github.com/BuddhaYi/android-tv-developer-enabler) | — | 通道 | 12KB APK，**9 种**打开开发者选项 | ✅ 已吸收 |
 | [z7x-adb](https://github.com/code-ant/z7x-adb) | — | 通道 | 极米系列，属性开网络 ADB | ✅ 已吸收 |
-| **TVOps** | — | **运维** | 计划 / 验证 / 守护 / 回滚 / 取证 | — |
+| **Air-TV** | — | **运维** | 计划 / 验证 / 守护 / 回滚 / 取证 | — |
 
 ---
 
@@ -32,7 +32,7 @@
 清理层  怎么把包关掉             ← CleanYourTV, UAD, tv-detox
 桌面层  怎么把界面换掉           ← Aerial, Tigris, tvhome-zh, Free My TV, MarcoTV, weatherglass
 ─────────────────────────────────────────────
-运维层  怎么保证长期不出事        ← 只有 TVOps
+运维层  怎么保证长期不出事        ← 只有 Air-TV
 ```
 
 11 个项目里 9 个在桌面层。这不是巧合——**做桌面有视觉冲击，容易传播；做运维没有**。
@@ -65,7 +65,7 @@
 **先把"换桌面"做透，再去广告靠禁用包**。
 
 结果是：用户装完桌面很爽，过几天广告又回来了（厂商静默回推），没人管。
-这正是我们踩过的坑，也是 TVOps 存在的理由。
+这正是我们踩过的坑，也是 Air-TV 存在的理由。
 
 ---
 
@@ -110,4 +110,4 @@
 ## 5. 一句话总结
 
 > 桌面层已经很卷了，运维层还没人做。
-> TVOps 的机会不在"更好看"，而在"三年后电视还在正常用"。
+> Air-TV 的机会不在"更好看"，而在"三年后电视还在正常用"。

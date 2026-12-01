@@ -4,16 +4,16 @@
 
 | 类型 | 放哪 | 备注 |
 |---|---|---|
-| 新机型 profile | `tvops/data/profiles/<品牌型号>.json` | 最有价值。附 `tvops scan --export` 的原始输出 |
+| 新机型 profile | `airtv/data/profiles/<品牌型号>.json` | 最有价值。附 `airtv scan --export` 的原始输出 |
 | 真机验证记录 | `docs/VERIFICATION.md` | 写清机型、Android 版本、固件、验证到哪一层 |
 | 知识/踩坑 | `docs/knowledge/` | 一篇一个主题，附命令与原始输出 |
-| 命令/逻辑 | `tvops/` | 改完必须能过 `python tests/test_smoke.py` |
+| 命令/逻辑 | `airtv/` | 改完必须能过 `python tests/test_smoke.py` |
 | 文档纠错 | 任意 `*.md` | 链接必须能打开 |
 
 ## 本地检查
 
 ```bash
-python -m compileall -q tvops     # 语法
+python -m compileall -q airtv     # 语法
 python tests/test_smoke.py        # 81 项，不需要设备
 ```
 

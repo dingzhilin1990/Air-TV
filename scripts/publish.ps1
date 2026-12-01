@@ -1,7 +1,7 @@
 # 发布到 GitHub（PowerShell 版）
-# 用法：powershell -File scripts\publish.ps1 [-RepoName tvops] [-Visibility public]
+# 用法：powershell -File scripts\publish.ps1 [-RepoName airtv] [-Visibility public]
 param(
-    [string]$RepoName = "tvops",
+    [string]$RepoName = "Air-TV",
     [string]$Visibility = "public"
 )
 $ErrorActionPreference = "Stop"
@@ -23,7 +23,7 @@ if (Select-String -Path README.md -Pattern "<owner>" -Quiet) {
     Write-Host "README 已替换"
 }
 
-$Ver = "v" + (python -c "import tvops;print(tvops.__version__)")
+$Ver = "v" + (python -c "import airtv;print(airtv.__version__)")
 git rev-parse -q --verify "refs/tags/$Ver" 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { git tag -a $Ver -m $Ver; Write-Host "已打 tag $Ver" }
 

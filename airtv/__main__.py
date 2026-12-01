@@ -1,4 +1,4 @@
-"""python -m tvops 入口。"""
+"""python -m airtv 入口。"""
 import sys
 
 from .cli import main

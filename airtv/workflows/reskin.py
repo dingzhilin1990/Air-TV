@@ -103,7 +103,7 @@ def reboot_and_verify(adb, pkg: str, timeout: int = 240, logger=print) -> List[C
         name="重启后 Home 仍在",
         passed=owner.startswith(pkg),
         detail="mFocusedApp=%s" % (owner or "未取到"),
-        fix="在电视上按主页键选择桌面，或重跑 tvops reskin install",
+        fix="在电视上按主页键选择桌面，或重跑 airtv reskin install",
     ))
     checks.append(Check(
         name="重启后 ADB 仍可用",
@@ -140,22 +140,22 @@ def render_list(kind: str = "", logger=print) -> None:
             logger("  %-18s %s" % (s.key, s.notes[:90]))
 
     logger("")
-    logger("用法：tvops reskin install --launcher <key> [--variant guard] [--dry-run]")
+    logger("用法：airtv reskin install --launcher <key> [--variant guard] [--dry-run]")
 
 def run(adb, key: str, variant: str = "", dry_run: bool = False,
-        local_apk: str = "", cache_dir: str = ".tvops/cache",
+        local_apk: str = "", cache_dir: str = ".airtv/cache",
         logger=print, reboot_verify: bool = False,
-        state_dir: str = ".tvops") -> Dict:
+        state_dir: str = ".airtv") -> Dict:
     result: Dict = {"launcher": key, "ok": False, "steps": [], "package": "",
                     "original_home": "", "checks": [], "error": ""}
 
     spec = get_spec(key)
     if not spec:
-        result["error"] = "注册表里没有 %s。先运行 tvops reskin list" % key
+        result["error"] = "注册表里没有 %s。先运行 airtv reskin list" % key
         logger("❌ " + result["error"])
         return result
     if spec.type != "launcher":
-        result["error"] = "%s 是辅助工具，不是桌面。用 tvops adb-guide 了解用法" % key
+        result["error"] = "%s 是辅助工具，不是桌面。用 airtv adb-guide 了解用法" % key
         logger("❌ " + result["error"])
         return result
 

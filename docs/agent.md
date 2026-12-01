@@ -1,4 +1,4 @@
-# TVOps Agent 操作手册
+# Air-TV Agent 操作手册
 
 > 给 WorkBuddy / Claude Code / Codex / 豆包 等能执行命令的 Agent 用。
 > 把本文件连同用户名下的电视型号一起发给 Agent 即可。
@@ -21,8 +21,8 @@
    连"打开看看"都不行——它会翻转 shell 无法撤销的工厂标志。
 2. ⛔ 原桌面只在新桌面被 `mFocusedApp` 确认接管之后才允许处理；CVTE 板卡必须 `--reboot-verify`；
    Google TV 上先查 `setupwraith` 是否持有已保存的 Wi-Fi（否则禁用即断网断 ADB）。
-3. ⛔ 收尾前必须跑 `tvops handover`：代理没清就**不能**关 ADB（顺序反了就再也连不上）。
-4. ⛔ 绝不执行任何动作于 `forbidden` 名单中的包（`tvops scan` 会标出）。
+3. ⛔ 收尾前必须跑 `airtv handover`：代理没清就**不能**关 ADB（顺序反了就再也连不上）。
+4. ⛔ 绝不执行任何动作于 `forbidden` 名单中的包（`airtv scan` 会标出）。
    典型：`com.stv.commonservice`、`com.stv.appdaemon`、`com.stv.systemupgrade`、
    `com.stv.deskplatform`、`com.android.systemui`、`com.android.permissioncontroller`、
    `android.ext.services`、`com.google.android.overlay.modules.*`。
@@ -50,38 +50,38 @@
 
 ```bash
 # 0. 环境自检
-python -m tvops doctor
+python -m airtv doctor
 
 # 1. 找设备（不知道 IP 时）
-python -m tvops discover
+python -m airtv discover
 
 # 2. 连接 + 指纹
-python -m tvops connect <IP>
-python -m tvops probe
+python -m airtv connect <IP>
+python -m airtv probe
 
 # 3. 扫描（只读），把结果给用户看
-python -m tvops scan --profile <机型>
+python -m airtv scan --profile <机型>
 
 # 4. 生成计划（dry-run），逐条向用户解释要卸什么、为什么
-python -m tvops plan --profile <机型> --batch 5
+python -m airtv plan --profile <机型> --batch 5
 
 # 5. 用户确认后才执行
-python -m tvops apply --plan .tvops/plan-<机型>.json --yes
+python -m airtv apply --plan .airtv/plan-<机型>.json --yes
 
 # 6. 验证 + 留快照
-python -m tvops verify
-python -m tvops snapshot create --profile <机型>
+python -m airtv verify
+python -m airtv snapshot create --profile <机型>
 
 # 7. 收尾：先确认没有遗留，再决定是否关 ADB
-python -m tvops handover
+python -m airtv handover
 # 用户在电视旁、且明确同意后再执行：
-python -m tvops handover --close-adb --yes
+python -m airtv handover --close-adb --yes
 ```
 
 ## 没有匹配的 profile 怎么办
 
 ```bash
-python -m tvops scan --export profiles/<品牌>-<型号>.json
+python -m airtv scan --export profiles/<品牌>-<型号>.json
 ```
 
 然后人工复核导出的 JSON：
@@ -94,7 +94,7 @@ python -m tvops scan --export profiles/<品牌>-<型号>.json
 ## 必须向用户解释的三件事
 
 1. **清理不是永久的。** 厂商可能开机后静默装回（乐视实测约 3 分钟）。
-   用 `tvops guard` 能检测；根治要在路由器拦域名。
+   用 `airtv guard` 能检测；根治要在路由器拦域名。
 2. **禁卸清单的包不能动。** 卸了会卡开机，恢复需要 ADB 仍然可用。
 3. **还原是两步的。** 少一步会产生崩溃副本，表现为「XX 服务已停止运行」。
 
@@ -102,8 +102,8 @@ python -m tvops scan --export profiles/<品牌>-<型号>.json
 
 ```bash
 # 还能连 ADB
-python -m tvops verify
-python -m tvops restore --last
+python -m airtv verify
+python -m airtv restore --last
 
 # 卡在开机动画（boot_completed 为空）
 # → 用系统分区 APK 装回守护服务，再删副本，见 docs/SAFETY.md 第 6 节

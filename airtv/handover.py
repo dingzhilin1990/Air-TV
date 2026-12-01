@@ -25,7 +25,7 @@ def residue(adb) -> List[Check]:
     checks.append(Check(
         name="ADB 开关状态",
         passed=True,          # 只是信息项，不算失败
-        detail="adb_enabled=%s（仍开着，做完后建议 tvops handover --close-adb）"
+        detail="adb_enabled=%s（仍开着，做完后建议 airtv handover --close-adb）"
                % (enabled or "?"),
         hard=False,
         fix="settings put global adb_enabled 0",

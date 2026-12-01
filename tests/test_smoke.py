@@ -11,9 +11,9 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tvops import dns, paths, plan as plan_mod
-from tvops.model import DeviceProfile, PackageEntry, Plan, Step
-from tvops.risk import Classifier, FORBIDDEN, GREEN, RED, YELLOW
+from airtv import dns, paths, plan as plan_mod
+from airtv.model import DeviceProfile, PackageEntry, Plan, Step
+from airtv.risk import Classifier, FORBIDDEN, GREEN, RED, YELLOW
 
 
 def entry(name, risk="green", purpose="", reason=""):
@@ -138,7 +138,7 @@ class TestModel(unittest.TestCase):
 
 class TestLaunchers(unittest.TestCase):
     def setUp(self):
-        from tvops.adapters import launcher as L
+        from airtv.adapters import launcher as L
         self.L = L
         self.specs = L.all_specs()
 
@@ -181,7 +181,7 @@ class TestLaunchers(unittest.TestCase):
     def test_sha256_verify(self):
         import hashlib
         import tempfile
-        data = b"tvops-test-payload"
+        data = b"airtv-test-payload"
         with tempfile.NamedTemporaryFile(delete=False, suffix=".apk") as f:
             f.write(data)
             p = f.name
@@ -218,49 +218,49 @@ class TestDisableSemantics(unittest.TestCase):
     """默认动作必须是 disable：可 pm enable 秒回滚，不产生 /data/app 副本。"""
 
     def test_parse_ok(self):
-        from tvops.apply import parse_disable_result
+        from airtv.apply import parse_disable_result
         self.assertEqual(
             parse_disable_result("Package com.stv.bootadmanager new state: disabled-user"),
             "ok")
 
     def test_parse_skip(self):
-        from tvops.apply import parse_disable_result
+        from airtv.apply import parse_disable_result
         self.assertEqual(parse_disable_result("Failure [not installed for 0]"), "skip")
         self.assertEqual(parse_disable_result("Unknown package: com.x"), "skip")
 
     def test_parse_fail(self):
-        from tvops.apply import parse_disable_result
+        from airtv.apply import parse_disable_result
         self.assertEqual(
             parse_disable_result("Error: java.lang.SecurityException: Cannot disable"), "fail")
 
     def test_default_action_is_disable(self):
         import inspect
-        from tvops.apply import apply as apply_fn
+        from airtv.apply import apply as apply_fn
         self.assertEqual(inspect.signature(apply_fn).parameters["action"].default, "disable")
 
     def test_apply_refuses_forbidden_even_if_plan_is_corrupt(self):
         """纵深防御：计划文件被改坏也不能碰硬禁包。"""
-        from tvops import apply as apply_mod
+        from airtv import apply as apply_mod
         plan = Plan(profile="t", dry_run=False,
                     steps=[Step("disable_user0", ["com.android.systemui"], 1, False)])
         exe = FakeAdb({})
-        res = apply_mod.apply(exe, plan, yes=True, health_check=False, out_dir="/tmp/tvops-t")
+        res = apply_mod.apply(exe, plan, yes=True, health_check=False, out_dir="/tmp/airtv-t")
         self.assertIn("com.android.systemui", res.batches[0].failed)
         self.assertEqual(exe.calls, [], "硬禁包不应产生任何 pm 调用")
 
 
 class TestSignaturePin(unittest.TestCase):
     def test_parse_fingerprint(self):
-        from tvops import sigcheck
+        from airtv import sigcheck
         text = "    signatures=PackageSignatures{91bd6a5 [A1B2C3D4]}\n"
         self.assertEqual(sigcheck.parse_fingerprint(text), "a1b2c3d4")
 
     def test_parse_fingerprint_absent(self):
-        from tvops import sigcheck
+        from airtv import sigcheck
         self.assertEqual(sigcheck.parse_fingerprint("no such field"), "")
 
     def test_verdict_matrix(self):
-        from tvops import sigcheck
+        from airtv import sigcheck
         self.assertEqual(sigcheck.verdict(None, "", "")[0], "unknown")
         self.assertEqual(sigcheck.verdict(None, "", "aa")[0], "new")
         self.assertEqual(sigcheck.verdict("aa", "", "aa")[0], "ok")
@@ -269,7 +269,7 @@ class TestSignaturePin(unittest.TestCase):
 
     def test_record_then_verify(self):
         import tempfile
-        from tvops import sigcheck
+        from airtv import sigcheck
         adb = FakeAdb({"dumpsys package com.app.orchard.tv":
                        "signatures=PackageSignatures{aaa [DEADBEEF]}"})
         with tempfile.TemporaryDirectory() as d:
@@ -281,7 +281,7 @@ class TestSignaturePin(unittest.TestCase):
     def test_detects_upstream_resign(self):
         """上游换密钥后重新签名 —— sha256 变了也看不出来，指纹能。"""
         import tempfile
-        from tvops import sigcheck
+        from airtv import sigcheck
         with tempfile.TemporaryDirectory() as d:
             sigcheck.verify_or_record(
                 FakeAdb({"dumpsys": "signatures=PackageSignatures{a [1111]"}), "p", d)
@@ -293,7 +293,7 @@ class TestSignaturePin(unittest.TestCase):
 
 class TestHandoverGuard(unittest.TestCase):
     def test_proxy_residue_is_hard_fail(self):
-        from tvops import handover
+        from airtv import handover
         adb = FakeAdb({"http_proxy": "192.0.2.10:8889"})
         checks = handover.residue(adb)
         proxy = [c for c in checks if "代理" in c.name][0]
@@ -301,14 +301,14 @@ class TestHandoverGuard(unittest.TestCase):
         self.assertTrue(proxy.hard)
 
     def test_clean_proxy_passes(self):
-        from tvops import handover
+        from airtv import handover
         adb = FakeAdb({"http_proxy": ":0", "persist.adb.tcp.port": "",
                        "settings get global adb_enabled": "1"})
         checks = handover.residue(adb)
         self.assertTrue([c for c in checks if "代理" in c.name][0].passed)
 
     def test_refuse_close_when_residue(self):
-        from tvops import handover
+        from airtv import handover
         adb = FakeAdb({"http_proxy": "192.0.2.10:8889"})
         r = handover.close_adb(adb, yes=True, logger=lambda *_: None)
         self.assertFalse(r["ok"])
@@ -317,7 +317,7 @@ class TestHandoverGuard(unittest.TestCase):
                          "有遗留时不允许真的去关 ADB")
 
     def test_dry_run_touches_nothing(self):
-        from tvops import handover
+        from airtv import handover
         adb = FakeAdb({"http_proxy": "", "settings get global adb_enabled": "1"})
         r = handover.close_adb(adb, yes=False, logger=lambda *_: None)
         self.assertTrue(r["ok"])
@@ -357,26 +357,26 @@ class TestInstallHelper(unittest.TestCase):
     """通用 APK 安装：失败码要能翻译成可执行建议。"""
 
     def test_older_sdk_points_to_legacy(self):
-        from tvops.install import explain_failure
+        from airtv.install import explain_failure
         msg = explain_failure("Failure [INSTALL_FAILED_OLDER_SDK]")
         self.assertIn("legacy", msg)
 
     def test_verification_failure_gives_setting(self):
-        from tvops.install import explain_failure
+        from airtv.install import explain_failure
         msg = explain_failure("Failure [INSTALL_FAILED_VERIFICATION_FAILURE]")
         self.assertIn("verifier_verify_adb_installs", msg)
 
     def test_update_incompatible_warns_not_to_uninstall(self):
-        from tvops.install import explain_failure
+        from airtv.install import explain_failure
         msg = explain_failure("Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]")
         self.assertIn("不要直接卸载", msg)
 
     def test_unknown_passthrough(self):
-        from tvops.install import explain_failure
+        from airtv.install import explain_failure
         self.assertIn("boom", explain_failure("boom"))
 
     def test_missing_apk_refused(self):
-        from tvops import install as installer
+        from airtv import install as installer
         r = installer.install_apk(FakeAdb({}), "definitely-not-here.apk",
                                   logger=lambda *_: None)
         self.assertFalse(r["ok"])
@@ -384,7 +384,7 @@ class TestInstallHelper(unittest.TestCase):
 
     def test_non_apk_refused(self):
         import tempfile
-        from tvops import install as installer
+        from airtv import install as installer
         with tempfile.NamedTemporaryFile(delete=False, suffix=".txt") as f:
             p = f.name
         try:
@@ -397,7 +397,7 @@ class TestInstallHelper(unittest.TestCase):
 
 class TestFocusTime(unittest.TestCase):
     def test_parse_hhmm(self):
-        from tvops import focus as F
+        from airtv import focus as F
         self.assertEqual(F.parse_hhmm("16:00"), 960)
         self.assertEqual(F.parse_hhmm("9:05"), 545)
         with self.assertRaises(ValueError):
@@ -407,7 +407,7 @@ class TestFocusTime(unittest.TestCase):
 
     def test_in_window_weekday(self):
         import datetime
-        from tvops import focus as F
+        from airtv import focus as F
         win = [{"days": ["thu"], "start": "16:00", "end": "22:00"}]
         self.assertTrue(F.in_window(win, datetime.datetime(2026, 11, 26, 18, 0)))   # 周四
         self.assertFalse(F.in_window(win, datetime.datetime(2026, 11, 26, 15, 0)))
@@ -415,21 +415,21 @@ class TestFocusTime(unittest.TestCase):
 
     def test_in_window_cross_midnight(self):
         import datetime
-        from tvops import focus as F
+        from airtv import focus as F
         win = [{"days": ["thu", "fri"], "start": "22:00", "end": "01:00"}]
         self.assertTrue(F.in_window(win, datetime.datetime(2026, 11, 26, 23, 30)))
         self.assertTrue(F.in_window(win, datetime.datetime(2026, 11, 27, 0, 30)))
 
     def test_next_window_start_is_future(self):
         import datetime
-        from tvops import focus as F
+        from airtv import focus as F
         win = [{"days": ["fri"], "start": "16:00", "end": "22:00"}]
         s = F.next_window_start(win, datetime.datetime(2026, 11, 26, 20, 0))
         self.assertTrue(s.startswith("11-27"))
 
 
 def _focus_policy(**kw):
-    from tvops import focus as F
+    from airtv import focus as F
     p = F.default_policy()
     p["targets"] = ["com.demo.video"]
     p["windows"] = [{"days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
@@ -441,7 +441,7 @@ def _focus_policy(**kw):
 class TestFocusDecision(unittest.TestCase):
     def test_unlock_until_wins_and_does_not_count(self):
         import datetime
-        from tvops import focus as F
+        from airtv import focus as F
         now = datetime.datetime(2026, 11, 26, 18, 0)
         st = {"day": F.today_str(now), "used_seconds": 999999,
               "unlock_until": (now + datetime.timedelta(minutes=10)).isoformat()}
@@ -451,7 +451,7 @@ class TestFocusDecision(unittest.TestCase):
 
     def test_budget_exhausted_blocks(self):
         import datetime
-        from tvops import focus as F
+        from airtv import focus as F
         now = datetime.datetime(2026, 11, 26, 18, 0)
         st = {"day": F.today_str(now), "used_seconds": 60 * 60, "unlocks_today": 0}
         d = F.decide(_focus_policy(), st, now)
@@ -460,7 +460,7 @@ class TestFocusDecision(unittest.TestCase):
 
     def test_unlocks_exhausted_blocks(self):
         import datetime
-        from tvops import focus as F
+        from airtv import focus as F
         now = datetime.datetime(2026, 11, 26, 18, 0)
         st = {"day": F.today_str(now), "used_seconds": 60 * 60, "unlocks_today": 3}
         d = F.decide(_focus_policy(), st, now)
@@ -469,7 +469,7 @@ class TestFocusDecision(unittest.TestCase):
 
     def test_outside_window_allow(self):
         import datetime
-        from tvops import focus as F
+        from airtv import focus as F
         now = datetime.datetime(2026, 11, 26, 9, 0)
         st = {"day": F.today_str(now), "used_seconds": 0}
         d = F.decide(_focus_policy(), st, now)
@@ -478,7 +478,7 @@ class TestFocusDecision(unittest.TestCase):
 
     def test_outside_window_block(self):
         import datetime
-        from tvops import focus as F
+        from airtv import focus as F
         now = datetime.datetime(2026, 11, 26, 9, 0)
         st = {"day": F.today_str(now), "used_seconds": 0}
         d = F.decide(_focus_policy(outside_window="block"), st, now)
@@ -486,7 +486,7 @@ class TestFocusDecision(unittest.TestCase):
 
     def test_roll_day_resets(self):
         import datetime
-        from tvops import focus as F
+        from airtv import focus as F
         st = F.roll_day({"day": "2026-01-01", "used_seconds": 999,
                          "unlocks_today": 2, "phase": "locked"},
                         datetime.datetime(2026, 11, 26, 10, 0))
@@ -497,19 +497,19 @@ class TestFocusDecision(unittest.TestCase):
 
 class TestFocusQuiz(unittest.TestCase):
     def test_pick_filters_by_grade(self):
-        from tvops import focus as F
+        from airtv import focus as F
         bank = [{"id": "a", "grade": 1}, {"id": "b", "grade": 5}, {"id": "c", "grade": 2}]
         picked = F.pick_questions(bank, grade=2, count=5)
         self.assertEqual({q["id"] for q in picked}, {"a", "c"})
 
     def test_pick_no_duplicates(self):
-        from tvops import focus as F
+        from airtv import focus as F
         bank = [{"id": str(i), "grade": 1} for i in range(10)]
         picked = F.pick_questions(bank, grade=1, count=4)
         self.assertEqual(len({q["id"] for q in picked}), 4)
 
     def test_grade_pass_and_fail(self):
-        from tvops import focus as F
+        from airtv import focus as F
         qs = [{"id": "1", "answer": 0}, {"id": "2", "answer": 1}, {"id": "3", "answer": 2}]
         ok, correct, _ = F.grade_answers(qs, [0, 1, -1], 0.6)
         self.assertTrue(ok)
@@ -521,25 +521,25 @@ class TestFocusQuiz(unittest.TestCase):
 
 class TestFocusPolicyAndPassword(unittest.TestCase):
     def test_valid_policy(self):
-        from tvops import focus as F
+        from airtv import focus as F
         self.assertEqual(F.validate_policy(_focus_policy()), [])
 
     def test_reject_forbidden_target(self):
-        from tvops import focus as F
+        from airtv import focus as F
         p = _focus_policy()
         p["targets"] = ["com.android.systemui"]
         errs = " ".join(F.validate_policy(p))
         self.assertIn("硬禁包", errs)
 
     def test_reject_overlap(self):
-        from tvops import focus as F
+        from airtv import focus as F
         p = _focus_policy()
         p["always_allow"] = ["com.demo.video"]
         errs = " ".join(F.validate_policy(p))
         self.assertIn("同时在", errs)
 
     def test_reject_bad_window(self):
-        from tvops import focus as F
+        from airtv import focus as F
         p = _focus_policy()
         p["windows"] = [{"days": ["funday"], "start": "9:00", "end": "25:00"}]
         errs = " ".join(F.validate_policy(p))
@@ -547,34 +547,34 @@ class TestFocusPolicyAndPassword(unittest.TestCase):
         self.assertIn("非法星期", errs)
 
     def test_password_roundtrip(self):
-        from tvops import focus as F
+        from airtv import focus as F
         h = F.hash_password("2468", iterations=1000)
         self.assertTrue(F.verify_password("2468", h))
         self.assertFalse(F.verify_password("1357", h))
         self.assertFalse(F.verify_password("2468", "garbage"))
 
     def test_short_password_rejected(self):
-        from tvops import focus as F
+        from airtv import focus as F
         with self.assertRaises(ValueError):
             F.hash_password("12")
 
 
 class TestFocusBankAndScope(unittest.TestCase):
     def test_sample_bank_is_valid(self):
-        from tvops import focus as F
+        from airtv import focus as F
         path = paths.focus_bank()
         items = F.load_bank(path)
         self.assertGreaterEqual(len(items), 20)
         self.assertEqual(F.validate_bank(items), [])
 
     def test_bank_detects_bad_answer_index(self):
-        from tvops import focus as F
+        from airtv import focus as F
         items = [{"_line": 1, "id": "x", "grade": 3, "subject": "math",
                   "q": "1+1", "options": ["1", "2"], "answer": 5}]
         self.assertTrue(any("answer" in e for e in F.validate_bank(items)))
 
     def test_refuse_always_allow_and_launcher(self):
-        from tvops import focus as F
+        from airtv import focus as F
         p = _focus_policy()
         self.assertTrue(F._refuse("com.demo.video", p) == "")
         self.assertIn("白名单", F._refuse("com.android.settings", p))
@@ -594,13 +594,13 @@ class TestReskinPreflight(unittest.TestCase):
         })
 
     def test_detects_vendor_home_risk(self):
-        from tvops.workflows import reskin
+        from airtv.workflows import reskin
         pf = reskin.preflight(self._adb([
             "com.coocaa.tv", "com.tcl.tv", "com.mitv.tvhome", "com.android.systemui"]))
         self.assertEqual(pf["vendor_home_risky"], ["创维/酷开", "TCL", "小米"])
 
     def test_no_vendor_risk_on_plain_android(self):
-        from tvops.workflows import reskin
+        from airtv.workflows import reskin
         pf = reskin.preflight(self._adb(["com.android.systemui", "org.example.app"]))
         self.assertEqual(pf["vendor_home_risky"], [])
 
@@ -613,7 +613,7 @@ class TestFocusWeb(unittest.TestCase):
         import threading
         import urllib.error
         import urllib.request
-        from tvops import focus as F, focus_web
+        from airtv import focus as F, focus_web
 
         pol = _focus_policy()
         pol["quiz"]["bank"] = paths.focus_bank()
@@ -681,7 +681,7 @@ class TestFocusEntertainment(unittest.TestCase):
 
     def test_lock_only_touches_targets_and_skips_dangerous(self):
         import tempfile
-        from tvops import focus as F
+        from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video", "com.android.permissioncontroller",
                           "com.demo.notinstalled", "com.demo.game"]
@@ -700,7 +700,7 @@ class TestFocusEntertainment(unittest.TestCase):
 
     def test_unlock_enables_and_counts_once(self):
         import tempfile
-        from tvops import focus as F
+        from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video"]
         with tempfile.TemporaryDirectory() as d:
@@ -716,7 +716,7 @@ class TestFocusEntertainment(unittest.TestCase):
 
     def test_unlock_respects_daily_limit(self):
         import tempfile
-        from tvops import focus as F
+        from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video"]
         pol["max_unlocks_per_day"] = 2
@@ -731,7 +731,7 @@ class TestFocusEntertainment(unittest.TestCase):
 
     def test_selftest_passes_and_restores(self):
         import tempfile
-        from tvops import focus as F
+        from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video"]
         with tempfile.TemporaryDirectory() as d:
@@ -742,7 +742,7 @@ class TestFocusEntertainment(unittest.TestCase):
             self.assertEqual(adb.disabled, set(), "自检结束必须恢复")
 
     def test_selftest_refuses_forbidden_target(self):
-        from tvops import focus as F
+        from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video"]
         res = F.selftest(FakeFocusAdb(["com.demo.video"]), pol,
@@ -752,7 +752,7 @@ class TestFocusEntertainment(unittest.TestCase):
         self.assertIn("不能作为测试目标", res["error"])
 
     def test_selftest_refuses_when_already_disabled(self):
-        from tvops import focus as F
+        from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video"]
         adb = FakeFocusAdb(["com.demo.video"], disabled={"com.demo.video"})
@@ -761,7 +761,7 @@ class TestFocusEntertainment(unittest.TestCase):
         self.assertIn("已被禁用", res["error"])
 
     def test_restore_all_enables_everything_disabled(self):
-        from tvops import focus as F
+        from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video", "com.demo.game"]
         adb = FakeFocusAdb(["com.demo.video", "com.demo.game"],
@@ -777,7 +777,7 @@ class TestOutputEncoding(unittest.TestCase):
 
     def test_only_switch_streams_that_cannot_encode(self):
         import sys
-        import tvops
+        import airtv
 
         class Fake:
             def __init__(self, enc):
@@ -791,7 +791,7 @@ class TestOutputEncoding(unittest.TestCase):
         old = (sys.stdout, sys.stderr)
         sys.stdout, sys.stderr = bad, good
         try:
-            tvops._force_utf8()
+            airtv._force_utf8()
         finally:
             sys.stdout, sys.stderr = old
         self.assertEqual(bad.calls[0]["encoding"], "utf-8")

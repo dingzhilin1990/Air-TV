@@ -1,6 +1,6 @@
-# TVOps — Android TV 治理控制台
+# Air-TV — Android TV 治理控制台
 
-[![CI](https://github.com/dingzhilin1990/tvops/actions/workflows/ci.yml/badge.svg)](https://github.com/dingzhilin1990/tvops/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/badge/python-3.10%2B-blue)](https://github.com/dingzhilin1990/tvops) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![CI](https://github.com/dingzhilin1990/Air-TV/actions/workflows/ci.yml/badge.svg)](https://github.com/dingzhilin1990/Air-TV/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/badge/python-3.10%2B-blue)](https://github.com/dingzhilin1990/Air-TV) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 > 把「去广告 / 去臃肿 / 换桌面 / 屏保美化」串成一条可计划、可验证、可回滚、可自愈的流水线。
 > **不 root、不刷机、不删系统文件**，所有变更都能一键还原。
@@ -38,9 +38,9 @@ TIOps 就是补这三块：**不重写启动器，把现有优秀项目编排起
 ### 1. 🛡 Guard — 回推对抗（现有项目都没有）
 
 ```
-tvops guard --watch        # 持续监控，包被装回立刻发现
-tvops guard --heal         # 自动重清 + 记录审计日志
-tvops guard --boot-hook    # 开机自愈（配合手机端/路由器脚本）
+airtv guard --watch        # 持续监控，包被装回立刻发现
+airtv guard --heal         # 自动重清 + 记录审计日志
+airtv guard --boot-hook    # 开机自愈（配合手机端/路由器脚本）
 ```
 
 - 记录"清理后的期望状态"（manifest），定期比对实际状态
@@ -50,8 +50,8 @@ tvops guard --boot-hook    # 开机自愈（配合手机端/路由器脚本）
 ### 2. 🩺 Verify — 健康检查与自动回滚（防变砖）
 
 ```
-tvops verify               # 启动完成度 / 桌面进程 / 焦点 / 崩溃 / 网络
-tvops apply --batch 5      # 每批 5 个包，批后自动 verify，失败即刻回滚该批
+airtv verify               # 启动完成度 / 桌面进程 / 焦点 / 崩溃 / 网络
+airtv apply --batch 5      # 每批 5 个包，批后自动 verify，失败即刻回滚该批
 ```
 
 判据来自真实事故：`sys.boot_completed`、`init.svc.bootanim`、桌面进程、`FATAL EXCEPTION` 计数。
@@ -60,8 +60,8 @@ tvops apply --batch 5      # 每批 5 个包，批后自动 verify，失败即�
 ### 3. 🧭 Plan — 先出计划再动手（默认 dry-run）
 
 ```
-tvops scan                  # 包清单 + 三色风险分级
-tvops plan --profile letv-f55
+airtv scan                  # 包清单 + 三色风险分级
+airtv plan --profile letv-f55
 ```
 
 计划里每个包都带：用途、风险等级、依赖的其它包、回滚命令、**禁止卸载原因**。
@@ -69,12 +69,12 @@ tvops plan --profile letv-f55
 
 ### 4. 🌐 DNS — 设备侧治不了就换层（知识变现）
 
-无 root 时，有些广告（尤其静默回推）设备侧无解。TVOps 不硬刚，直接产出**网关侧阻断方案**：
+无 root 时，有些广告（尤其静默回推）设备侧无解。Air-TV 不硬刚，直接产出**网关侧阻断方案**：
 
 ```
-tvops dns --export adguard    # AdGuard Home 规则
-tvops dns --export hosts      # hosts 格式
-tvops dns --export router     # 通用路由器域名黑名单
+airtv dns --export adguard    # AdGuard Home 规则
+airtv dns --export hosts      # hosts 格式
+airtv dns --export router     # 通用路由器域名黑名单
 ```
 
 并且区分**该拦**与**绝不能拦**（例如 `api-oeco-itv.cp21.ott.cibntv.net` 是业务主接口，
@@ -85,9 +85,9 @@ tvops dns --export router     # 通用路由器域名黑名单
 设备无 root 时，`iptables` / `ndc` / 改 DNS 全被拒。唯一不改系统的办法：**让电视走本机代理**。
 
 ```bash
-tvops proxy serve --mode observe --port 8889   # 先取证：看清电视在请求什么
-tvops proxy apply --host-ip <pc-ip>      # 让电视走代理
-tvops proxy revert                             # 用完立刻清（否则电视断网）
+airtv proxy serve --mode observe --port 8889   # 先取证：看清电视在请求什么
+airtv proxy apply --host-ip <pc-ip>      # 让电视走代理
+airtv proxy revert                             # 用完立刻清（否则电视断网）
 ```
 
 实测能拦住 `stargazer`（推广位）、`dc`（上报）、`ark`（VAST 广告请求），
@@ -103,7 +103,7 @@ tvops proxy revert                             # 用完立刻清（否则电视�
 
 ## 三、功能全景
 
-| 能力 | CleanYourTV | Aerial | UAD | Free My TV | **TVOps** |
+| 能力 | CleanYourTV | Aerial | UAD | Free My TV | **Air-TV** |
 |---|:--:|:--:|:--:|:--:|:--:|
 | 机型包清单 | ✅ 466 | ❌ | ✅ | ❌ | ✅ 继承 + 扩展 |
 | 三色风险分级 | ⚠️ | ❌ | ✅ | ❌ | ✅ |
@@ -138,22 +138,22 @@ tvops proxy revert                             # 用完立刻清（否则电视�
 ### 安装
 
 ```bash
-pipx install tvops          # 或：pip install --user tvops
-tvops --version
+pipx install airtv          # 或：pip install --user airtv
+airtv --version
 ```
 
 从源码装：
 
 ```bash
-git clone https://github.com/dingzhilin1990/tvops.git
-cd tvops
+git clone https://github.com/dingzhilin1990/Air-TV.git
+cd airtv
 python -m pip install .
 ```
 
-零第三方依赖，Python 3.10+。不想装也行：clone 后在目录内用 `python -m tvops`，
-与 `tvops` 完全等价（下文示例统一写 `tvops`）。
+零第三方依赖，Python 3.10+。不想装也行：clone 后在目录内用 `python -m airtv`，
+与 `airtv` 完全等价（下文示例统一写 `airtv`）。
 
-运行产物都在**当前目录**的 `.tvops/`（快照、计划、报告、状态），已加入 `.gitignore`。
+运行产物都在**当前目录**的 `.airtv/`（快照、计划、报告、状态），已加入 `.gitignore`。
 
 ### 环境
 
@@ -165,25 +165,25 @@ python -m pip install .
 
 ```bash
 # 1. 发现设备并识别型号
-python -m tvops discover
-python -m tvops connect 192.168.1.20
-python -m tvops probe
+python -m airtv discover
+python -m airtv connect 192.168.1.20
+python -m airtv probe
 
 # ★ 先确保救援通道：ADB 一旦被关就再也连不上
-python -m tvops doctor --ensure-adb
+python -m airtv doctor --ensure-adb
 
 # 2. 扫描并生成计划（不会改动电视）
-python -m tvops scan
-python -m tvops plan --profile letv-f55 --batch 5
+python -m airtv scan
+python -m airtv plan --profile letv-f55 --batch 5
 
 # 3. 执行（分批 + 每批健康检查 + 自动回滚）
 #    默认 disable：可 pm enable 秒回滚，不产生 /data/app 副本
-python -m tvops apply --plan .tvops/plan-letv-f55.json --yes
-python -m tvops verify
+python -m airtv apply --plan .airtv/plan-letv-f55.json --yes
+python -m airtv verify
 
 # 4. 收尾：确认没有遗留，再决定是否关 ADB
-python -m tvops handover
-python -m tvops handover --close-adb --yes   # 关掉之后就不能远程操作了
+python -m airtv handover
+python -m airtv handover --close-adb --yes   # 关掉之后就不能远程操作了
 ```
 
 > 只有"禁用不管用"时才加 `--action uninstall`。它更彻底，但还原要装回 APK，
@@ -216,11 +216,11 @@ python -m tvops handover --close-adb --yes   # 关掉之后就不能远程操作
 ### 管住看电视（可选，儿童模式）
 
 ```bash
-python -m tvops focus init --grade 3     # 扫出娱乐应用 + 设家长密码
-python -m tvops focus selftest --yes     # 先自检：禁用→查系统→恢复（只动一个包）
-python -m tvops focus status             # 再确认判定符不符合预期
-python -m tvops focus serve              # 起答题页，手机同一 Wi-Fi 打开
-python -m tvops focus watch              # 另开窗口常驻：到点自动上锁
+python -m airtv focus init --grade 3     # 扫出娱乐应用 + 设家长密码
+python -m airtv focus selftest --yes     # 先自检：禁用→查系统→恢复（只动一个包）
+python -m airtv focus status             # 再确认判定符不符合预期
+python -m airtv focus serve              # 起答题页，手机同一 Wi-Fi 打开
+python -m airtv focus watch              # 另开窗口常驻：到点自动上锁
 ```
 
 不装电视端 App，全靠 `pm disable-user` / `pm enable`。代价说清楚：
@@ -229,7 +229,7 @@ python -m tvops focus watch              # 另开窗口常驻：到点自动上�
 ### 装一个非桌面的 App
 
 ```bash
-python -m tvops install --apk PoHW-v1.3.5.apk    # 儿童防沉迷 / 播放器 / 投屏接收端
+python -m airtv install --apk PoHW-v1.3.5.apk    # 儿童防沉迷 / 播放器 / 投屏接收端
 ```
 
 装完自动记录签名指纹，并提醒开悬浮窗/后台权限、收工前跑 `handover`。
@@ -238,20 +238,20 @@ python -m tvops install --apk PoHW-v1.3.5.apk    # 儿童防沉迷 / 播放器 /
 ### 加一层网络拦截（可选，设备侧治不了时）
 ```bash
 # 先取证：看清电视到底在请求什么
-python -m tvops proxy serve --mode observe --port 8889
-python -m tvops proxy apply --host-ip <pc-ip>
-python -m tvops proxy revert          # ★ 用完立刻清，否则电视断网
+python -m airtv proxy serve --mode observe --port 8889
+python -m airtv proxy apply --host-ip <pc-ip>
+python -m airtv proxy revert          # ★ 用完立刻清，否则电视断网
 
 # 再拦截
-python -m tvops proxy serve --mode block  --port 8889
+python -m airtv proxy serve --mode block  --port 8889
 ```
 
 ### 出问题了
 
 ```bash
-python -m tvops snapshot list
-python -m tvops restore --snapshot <id>     # 两步还原：装回 + 删副本
-python -m tvops doctor                      # 环境/连接自检
+python -m airtv snapshot list
+python -m airtv restore --snapshot <id>     # 两步还原：装回 + 删副本
+python -m airtv doctor                      # 环境/连接自检
 ```
 
 > **还原的两步法很关键**：只 `pm install -r` 会生成缺 `oat/lib` 的 `/data/app` 副本，
@@ -263,7 +263,7 @@ python -m tvops doctor                      # 环境/连接自检
 ## 五、项目结构
 
 ```
-tvops/
+airtv/
 ├── README.md
 ├── docs/
 │   ├── DESIGN.md           # 分层架构与模块边界
@@ -287,7 +287,7 @@ tvops/
 │       ├── quiet-tv-notes.md   # Quiet TV 调研：桌面层 vs 运维层、两套儿童模式对比
 │       ├── launcher-home-shims.md # 第三方桌面接管 HOME 的三种解法（set-home/Guard/shim）
 │       └── letv-f55.md         # 机型档案
-├── tvops/
+├── airtv/
 │   ├── cli.py              # 命令入口
 │   ├── adb.py              # 传输层（自动重连 / 端口探测）
 │   ├── recon.py            # 侦察：指纹 / 包 / 进程 / 属性 / 日志
@@ -317,8 +317,8 @@ tvops/
 │       ├── xiaomi-mitv4a.json
 │       └── generic-androidtv.json
 └── scripts/
-    ├── tvops.sh
-    └── tvops.ps1
+    ├── airtv.sh
+    └── airtv.ps1
 ```
 
 ---
@@ -329,7 +329,7 @@ tvops/
 2. **先验证再前进。** 每批变更后必须通过健康门禁，否则回滚该批。
 3. **优先禁用，不要卸载。** 默认 `pm disable-user --user 0`，回滚是 `pm enable`（一步）。
    `pm uninstall` 只在禁用无效时用——它会带来"装回 + 删副本"的连锁风险，我们在乐视上付过学费。
-4. **不重造轮子。** 启动器与屏保直接集成 Aerial / CleanYourTV / Tigris，TVOps 只做编排与守护。
+4. **不重造轮子。** 启动器与屏保直接集成 Aerial / CleanYourTV / Tigris，Air-TV 只做编排与守护。
 5. **知识即代码。** 每台电视的坑写成 profile 与 knowledge 文档，可复用到同型号。
 6. **失败要可解释。** 每个失败都输出"为什么 + 怎么修 + 怎么还原"。
 
@@ -349,9 +349,9 @@ tvops/
 ### 三层验收（别把 L1 当 L3）
 
 ```
-L1 执行  → 包真的被禁用/卸载了吗   tvops scan
-L2 生效  → 电视还能正常用吗        tvops verify --report
-L3 持久  → 重启后还保持吗          tvops guard
+L1 执行  → 包真的被禁用/卸载了吗   airtv scan
+L2 生效  → 电视还能正常用吗        airtv verify --report
+L3 持久  → 重启后还保持吗          airtv guard
 ```
 
 **最容易翻车的是 L3。** 乐视的广告就是典型的"L1 通过、L3 失败"——

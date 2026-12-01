@@ -23,7 +23,7 @@
 
 ## 2. 与 PoHW 的差异（先把丑话说完）
 
-| | PoHW | TVOps Focus |
+| | PoHW | Air-TV Focus |
 |---|---|---|
 | 电视端 | 装一个 2.3MB App | **不装** |
 | 拦截方式 | 悬浮窗盖在视频上弹题 | 直接禁用 App，**视频会被中断** |
@@ -42,24 +42,24 @@
 
 ```bash
 # 1. 连上电视，生成策略（会自动扫出疑似娱乐应用）
-python -m tvops connect 192.168.1.20
-python -m tvops focus init --grade 3
+python -m airtv connect 192.168.1.20
+python -m airtv focus init --grade 3
 
 # 2. 看一眼判定是否符合预期
-python -m tvops focus status
+python -m airtv focus status
 
 # 3. 手动试一次上锁（随时可恢复）
-python -m tvops focus lock --yes
-python -m tvops focus reset --yes
+python -m airtv focus lock --yes
+python -m airtv focus reset --yes
 
 # 4. 起答题页，手机在同一 Wi-Fi 打开打印出来的网址
-python -m tvops focus serve
+python -m airtv focus serve
 
 # 5. 另开一个窗口，起守护（到点自动上锁）
-python -m tvops focus watch --interval 30
+python -m airtv focus watch --interval 30
 ```
 
-`focus init` 会：扫出疑似娱乐包 → 生成 `.tvops/focus.json` → 让你设 4 位以上家长密码
+`focus init` 会：扫出疑似娱乐包 → 生成 `.airtv/focus.json` → 让你设 4 位以上家长密码
 （PBKDF2-SHA256 + 随机盐，20 万次迭代）。
 
 **安装完必须先核对 `targets`**：自动识别只是关键词匹配，误判/漏判都要人工改。
@@ -120,7 +120,7 @@ python -m tvops focus watch --interval 30
 - `answer` 是 `options` 的 **0 基下标**
 - `grade` 1–6，抽题只会抽 ≤ 孩子年级的
 - `id` 必须唯一
-- 改完跑 `python -m tvops focus bank` 校验
+- 改完跑 `python -m airtv focus bank` 校验
 
 > 我们没有内置大题库，这是有意的：题库内容有版权，而且"自家出的题"才有针对性。
 > 想批量加题，写个脚本生成 JSONL 即可。
@@ -160,7 +160,7 @@ python -m tvops focus watch --interval 30
 ### 9.1 先跑自检（推荐的第一步）
 
 ```bash
-python -m tvops focus selftest --yes
+python -m airtv focus selftest --yes
 ```
 
 它会挑一个 target，执行下面五步并逐条给结论，**无论成败都会恢复**：

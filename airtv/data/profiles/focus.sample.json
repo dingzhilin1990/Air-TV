@@ -1,5 +1,5 @@
 {
-  "_comment": "Focus 示例策略。targets 是占位符，请用 `tvops focus init --grade 3` 从真实设备生成。",
+  "_comment": "Focus 示例策略。targets 是占位符，请用 `airtv focus init --grade 3` 从真实设备生成。",
   "version": 1,
   "child": {
     "name": "",

@@ -35,7 +35,7 @@ def explain_failure(output: str) -> str:
     return (text.strip()[:300] or "安装失败（无输出）")
 
 def install_apk(adb, apk: str, grant: bool = True, logger=print,
-                state_dir: str = ".tvops", pin_signature: bool = True) -> Dict:
+                state_dir: str = ".airtv", pin_signature: bool = True) -> Dict:
     """安装一个 APK，返回结果字典。"""
     result: Dict[str, object] = {
         "ok": False, "apk": apk, "package": "", "signature": {},
@@ -85,7 +85,7 @@ def post_install_hint(pkg: str) -> str:
     lines = [
         "装完了，两件事：",
         "  1. 需要给它悬浮窗/后台权限的，到设置里手动开（部分品牌重启后会撤销）。",
-        "  2. 收工前跑 `tvops handover` 检查遗留，再决定是否 `--close-adb`。",
+        "  2. 收工前跑 `airtv handover` 检查遗留，再决定是否 `--close-adb`。",
     ]
     if pkg:
         lines.append("  包名：%s" % pkg)

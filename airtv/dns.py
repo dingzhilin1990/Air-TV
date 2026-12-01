@@ -42,7 +42,7 @@ DIRECT_IPS: List[str] = ["42.81.251.166", "42.81.254.79", "101.236.15.233"]
 def export(fmt: str = "adguard") -> str:
     fmt = (fmt or "adguard").lower()
     if fmt in ("adguard", "adguardhome", "agh"):
-        lines = ["# TVOps 生成的 AdGuard Home 规则", "# 只拦广告与静默下载，不碰业务主接口", ""]
+        lines = ["# Air-TV 生成的 AdGuard Home 规则", "# 只拦广告与静默下载，不碰业务主接口", ""]
         for d, why in BLOCK.items():
             lines.append(f"! {why}")
             lines.append(f"||{d}^")
@@ -55,7 +55,7 @@ def export(fmt: str = "adguard") -> str:
         return "\n".join(lines)
 
     if fmt in ("hosts", "host"):
-        lines = ["# TVOps 生成的 hosts 规则（路由器 /etc/hosts 或设备 hosts）", ""]
+        lines = ["# Air-TV 生成的 hosts 规则（路由器 /etc/hosts 或设备 hosts）", ""]
         for d, why in BLOCK.items():
             lines.append(f"# {why}")
             lines.append(f"0.0.0.0 {d}")
@@ -63,7 +63,7 @@ def export(fmt: str = "adguard") -> str:
         return "\n".join(lines)
 
     if fmt in ("router", "plain", "txt"):
-        lines = ["# TVOps 域名黑名单（通用路由器/防火墙导入）", "# 一行一个，不含通配符"]
+        lines = ["# Air-TV 域名黑名单（通用路由器/防火墙导入）", "# 一行一个，不含通配符"]
         lines.extend(sorted(BLOCK.keys()))
         lines.append("")
         lines.append("# 禁止拦截：")

@@ -102,13 +102,13 @@ HealthReport:
 
 ### 加一台新电视
 
-1. 跑 `tvops scan --export > /tmp/<brand-model>.json`
+1. 跑 `airtv scan --export > /tmp/<brand-model>.json`
 2. 人工复核红/黄项，补 `purpose` 与 `reason`
 3. 在 `docs/knowledge/<brand-model>.md` 记一条机型档案
-4. 放进 `tvops/data/profiles/`（随包分发）；不想改包就放到任意目录，
-   用 `--profile /abs/path/x.json` 或 `TVOPS_DATA=<dir>` 指定
+4. 放进 `airtv/data/profiles/`（随包分发）；不想改包就放到任意目录，
+   用 `--profile /abs/path/x.json` 或 `AIRTV_DATA=<dir>` 指定
 
-> v0.2.0 起机型档案从仓库根 `profiles/` 移入 `tvops/data/profiles/`，
+> v0.2.0 起机型档案从仓库根 `profiles/` 移入 `airtv/data/profiles/`，
 > 以便 `pip install` 后仍能读到。旧写法 `--profile profiles/x.json` 仍兼容。
 
 ### 加一种新的清理动作
@@ -129,19 +129,19 @@ def _uninstall_user0(adb, pkg): ...
 ## 7. 为什么零依赖
 
 - 电视清理常常在**别人的电脑**上临时跑（帮父母/同事），装 pip 包是最大摩擦点。
-- 只用标准库 → 单文件可拷走、可被 Agent 直接 `python -m tvops` 调用。
+- 只用标准库 → 单文件可拷走、可被 Agent 直接 `python -m airtv` 调用。
 - profile 用 JSON 而非 YAML，避免引入 PyYAML。
 
 ## 8. 与现有项目的关系
 
-TVOps **不包含**启动器与屏保 APK，这两块通过"集成适配器"调用：
+Air-TV **不包含**启动器与屏保 APK，这两块通过"集成适配器"调用：
 
 ```
-tvops reskin --launcher aerial      # 下载并安装 Aerial，设置默认 Home
-tvops reskin --launcher cleanyourtv # 或 CleanYourTV 的启动器
-tvops screensaver --source aerial   # 航拍屏保
-tvops screensaver --videos ./clips  # 本地 MP4/MOV（参考 Aerial 视频屏保实现）
+airtv reskin --launcher aerial      # 下载并安装 Aerial，设置默认 Home
+airtv reskin --launcher cleanyourtv # 或 CleanYourTV 的启动器
+airtv screensaver --source aerial   # 航拍屏保
+airtv screensaver --videos ./clips  # 本地 MP4/MOV（参考 Aerial 视频屏保实现）
 ```
 
 适配器只负责：下载校验 → `adb install` → 授权（`WRITE_SECURE_SETTINGS` / 通知监听 / 无障碍）→ 验证 Home 是否切换成功。
-这样上游项目升级时，TVOps 不需要跟着改代码，只改版本号。
+这样上游项目升级时，Air-TV 不需要跟着改代码，只改版本号。

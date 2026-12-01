@@ -107,7 +107,7 @@ def apply(adb: Adb, plan: Plan, yes: bool = False,
           health_check: bool = True,
           launcher: str = "",
           logger: Callable[[str], None] = print,
-          out_dir: str = ".tvops",
+          out_dir: str = ".airtv",
           action: str = "disable") -> ApplyResult:
     if action not in ACTIONS:
         raise ValueError(f"未知 action: {action}，只支持 {ACTIONS}")
@@ -174,7 +174,7 @@ def apply(adb: Adb, plan: Plan, yes: bool = False,
                     result.aborted = True
                     result.abort_reason = (
                         f"第 {step.batch} 批回滚后仍不健康（score={after.score}）。"
-                        f"请立即执行：tvops restore --last"
+                        f"请立即执行：airtv restore --last"
                     )
                     break
 
@@ -183,7 +183,7 @@ def apply(adb: Adb, plan: Plan, yes: bool = False,
                     result.aborted = True
                     result.abort_reason = (
                         f"连续 {consecutive_fail} 批健康检查失败，已熔断。"
-                        f"建议排查后执行：tvops restore --last"
+                        f"建议排查后执行：airtv restore --last"
                     )
                     break
                 continue

@@ -163,7 +163,7 @@ def validate_policy(policy: Dict) -> List[str]:
     targets = policy.get("targets") or []
     allow = set(policy.get("always_allow") or [])
     if not targets:
-        errors.append("targets 为空：没有可限制的应用（先跑 tvops focus init）")
+        errors.append("targets 为空：没有可限制的应用（先跑 airtv focus init）")
     overlap = sorted(set(targets) & allow)
     if overlap:
         errors.append("这些包同时在 targets 和 always_allow 里：%s" % ", ".join(overlap))
@@ -325,7 +325,7 @@ def decide(policy: Dict, state: Dict, now: Optional[datetime.datetime] = None) -
         if left <= 0:
             return Decision(False, "今日额度与解锁次数都已用完", counting=False,
                             remaining_seconds=0,
-                            detail="明天再来；家长可用 tvops focus reset 临时解除")
+                            detail="明天再来；家长可用 airtv focus reset 临时解除")
         return Decision(False, "今日额度已用完", counting=False,
                         remaining_seconds=0,
                         detail="答对题目可再放行 %s 分钟（今日还剩 %d 次）"
@@ -593,7 +593,7 @@ def selftest(adb, policy: Dict, target: str = "", logger=print,
             pass
 
     ok = all(c["passed"] for c in checks) and len(checks) >= 5
-    log_dir = os.path.dirname(state_path) if state_path else ".tvops"
+    log_dir = os.path.dirname(state_path) if state_path else ".airtv"
     log_event(os.path.join(log_dir, "focus-log.jsonl"), "selftest",
               target=chosen, ok=ok)
     return {"ok": ok, "target": chosen, "checks": checks, "error": "" if ok else "有检查未通过"}

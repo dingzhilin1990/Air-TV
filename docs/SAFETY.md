@@ -73,7 +73,7 @@ com.cvte.tv.launcher.*      禁用后可能没有 Home
 
 CVTE 板卡（任何 `com.cvte.*` 包存在即判定）上，原厂桌面**默认保留**。
 换桌面走 `cmd package set-home-activity`，然后**重启一次**确认 Home 和 ADB 都回来，
-再继续别的操作。`tvops reskin` 已内置这条：检测到 CVTE 时强制要求 `--reboot-verify`。
+再继续别的操作。`airtv reskin` 已内置这条：检测到 CVTE 时强制要求 `--reboot-verify`。
 
 ### 乐视 EUI（实战确认）
 
@@ -109,7 +109,7 @@ pm enable com.stv.bootadmanager                  # 恢复
 - 不产生 `/data/app` 副本，不会有 `oat/lib` 缺失导致的崩溃循环
 - **Android 6 也能用**（`install-existing` 在 Android 6 不存在，这条才是通用解）
 
-`tvops apply` 默认就走这条；`tvops restore` 会先查 `pm list packages -d`，
+`airtv apply` 默认就走这条；`airtv restore` 会先查 `pm list packages -d`，
 发现包还在只是被禁用，就直接 `pm enable`，不会去重装 APK。
 
 > ⚠️ 陷阱：包被 disable 后 `pm path` **仍然有输出**。
@@ -145,7 +145,7 @@ pm path com.stv.appdaemon   →  /system/app/StvAppDaemon/StvAppDaemon.apk
 dumpsys package | User 0:    →  installed=true
 ```
 
-`tvops restore` 已内置这两步；手工操作时务必记住。
+`airtv restore` 已内置这两步；手工操作时务必记住。
 
 > 补充：Android 6 **没有** `pm install-existing`（实测 `unknown command`）。
 > 需要还原只能用上面的两步法。
@@ -159,7 +159,7 @@ ADB 一旦被关掉或端口不再监听，你就失去唯一的远程救援手�
 所以每次 `apply` 之前先跑：
 
 ```bash
-tvops doctor --ensure-adb
+airtv doctor --ensure-adb
 ```
 
 它检查三项并尽量写回：
@@ -201,7 +201,7 @@ tvops doctor --ensure-adb
 | 复验结果 | 动作 |
 |---|---|
 | 恢复正常 | 继续下一批；连续失败计数清零 |
-| 仍不健康 | **立即中止**，提示 `tvops restore --last` |
+| 仍不健康 | **立即中止**，提示 `airtv restore --last` |
 | 连续 2 批失败 | **熔断中止**，不再继续尝试 |
 
 这条规则来自一个现实：**"我回滚了"不等于"回滚成功了"**。
@@ -248,7 +248,7 @@ dumpsys activity activities | grep mFocusedApp
 
 输出必须是新桌面的组件（`<pkg>/<activity>`）。只看"安装成功"或"resolver 有记录"都不算。
 
-顺序（`tvops reskin` 已内置）：
+顺序（`airtv reskin` 已内置）：
 
 ```
 记录原 Home → 装新桌面 → 核对签名 → set-home-activity
@@ -279,8 +279,8 @@ CleanYourTV 有过这样的现场：换桌面 + 启用遥控按键助手一起�
 顺序**绝对不能反**：
 
 ```bash
-tvops handover                # 只读检查：代理、ADB 开关、网络端口、无线调试
-tvops handover --close-adb --yes
+airtv handover                # 只读检查：代理、ADB 开关、网络端口、无线调试
+airtv handover --close-adb --yes
 ```
 
 `handover` 在代理没清干净时会**拒绝**关 ADB，并给出修复命令。
@@ -313,26 +313,26 @@ Focus 会**主动禁用应用**，比清理更需要白名单意识：
 | 最终修复 | 再执行 `pm uninstall <pkg>` 删副本 → 三个包回到 `/system/app` 原版 → 桌面恢复 |
 | 教训 | ① 守护服务不能卸 ② 还原必须两步 ③ 卸完必须验证启动 |
 
-**TVOps 把这三条教训分别固化成了 `forbidden` 规则、`restore` 两步法、`verify` 硬门禁。**
+**Air-TV 把这三条教训分别固化成了 `forbidden` 规则、`restore` 两步法、`verify` 硬门禁。**
 
 ## 7. 回滚决策树
 
 ```
 电视异常
 ├─ ADB 还能连？
-│  ├─ 能 ──► tvops verify
-│  │        ├─ boot_completed=1 ──► 桌面/包级问题 ──► tvops restore --last
+│  ├─ 能 ──► airtv verify
+│  │        ├─ boot_completed=1 ──► 桌面/包级问题 ──► airtv restore --last
 │  │        └─ boot_completed 空 ──► 启动被卡 ──► 手动装回守护服务（见第 4 节）
 │  └─ 不能 ──► 冷启动：拔电源 30 秒
-│              ├─ 能进桌面 ──► 重开 ADB ──► tvops restore --last
+│              ├─ 能进桌面 ──► 重开 ADB ──► airtv restore --last
 │              └─ 仍卡 ──► 恢复出厂（最后手段，会丢数据）
 ```
 
 ## 8. 隐私与合规
 
-- 不采集、不上传任何设备数据；所有日志留在本地 `.tvops/`。
+- 不采集、不上传任何设备数据；所有日志留在本地 `.airtv/`。
 - 不绕过 DRM、不修改固件、不包含厂商 APK。
-- 网络 ADB（5555）是明文，用完后 `tvops adb-off` 关闭并撤销授权。
+- 网络 ADB（5555）是明文，用完后 `airtv adb-off` 关闭并撤销授权。
 
 ## 9. 免责
 

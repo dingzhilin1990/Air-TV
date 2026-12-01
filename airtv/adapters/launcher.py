@@ -137,7 +137,7 @@ class GenericLauncher:
     @staticmethod
     def _download(url: str, dest: str) -> None:
         tmp = dest + ".part"
-        req = urllib.request.Request(url, headers={"User-Agent": "tvops/0.1"})
+        req = urllib.request.Request(url, headers={"User-Agent": "airtv/0.1"})
         with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
             while True:
                 chunk = r.read(65536)

@@ -95,7 +95,7 @@ def build_server(adb, policy: Dict, state_path: str, port: int = 8890,
     bank = focus.load_bank(bank_path)
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "tvops-focus"
+        server_version = "airtv-focus"
 
         def log_message(self, fmt, *args):   # 静音默认访问日志
             return
@@ -147,7 +147,7 @@ def build_server(adb, policy: Dict, state_path: str, port: int = 8890,
                     "<button class=btn>开始答题</button></form></div>"
                     "<div class=card><h2>家长</h2>"
                     "<p class=muted>立即上锁需要密码；恢复全部请用电脑运行 "
-                    "<code>tvops focus reset</code>。</p>"
+                    "<code>airtv focus reset</code>。</p>"
                     "<form method=post action='/parent?t=%s'>"
                     "<input type=password name=pw placeholder='家长密码' autocomplete=off>"
                     "<button class='btn danger'>立即上锁</button></form>%s</div>"
@@ -287,7 +287,7 @@ def serve(adb, policy: Dict, state_path: str, port: int = 8890,
     logger("=" * 64)
     logger("手机打开这个地址答题（同一 Wi-Fi）：")
     logger("  " + url)
-    logger("家长密码可在这里立即上锁；恢复全部请用 tvops focus reset")
+    logger("家长密码可在这里立即上锁；恢复全部请用 airtv focus reset")
     logger("Ctrl+C 结束。token 每次启动都会变，别把链接发到群里。")
     logger("=" * 64)
     try:

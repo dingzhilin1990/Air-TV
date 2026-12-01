@@ -5,7 +5,7 @@
   "launcher": "",
   "notes": [
     "不认识机型时的安全起点：只靠关键词分级，不主动卸任何包。",
-    "先跑 `tvops scan --export my-tv.json`，人工复核后再复制本文件改成专属 profile。"
+    "先跑 `airtv scan --export my-tv.json`，人工复核后再复制本文件改成专属 profile。"
   ],
   "keep": [
     "com.android.systemui",

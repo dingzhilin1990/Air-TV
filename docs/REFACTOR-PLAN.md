@@ -1,4 +1,4 @@
-# TVOps 架构重构方案 v2
+# Air-TV 架构重构方案 v2
 
 依据：9 个 Android TV 桌面项目 + 本项目现状（15 模块 / 2289 行 / 11 个 CLI 命令）。
 目标：把「生态地图」变成「可复用模块」，让项目从"能跑的脚本"升级成"能长大的架构"。
@@ -106,7 +106,7 @@
 
 ```
 现在                              目标
-tvops/                            tvops/
+airtv/                            airtv/
 ├── cli.py          516 行        ├── interfaces/
 ├── adb.py                        │   ├── cli.py        ≤200 行
 ├── recon.py                      │   └── report.py
@@ -254,7 +254,7 @@ class Report:
 ## 六、架构调整方向（6 条）
 
 1. **cli 瘦身到 200 行以内**。业务逻辑全部搬到 `workflows/`，CLI 只做参数解析 + 调 workflow + 输出。
-2. **新增适配器层**。9 个桌面项目各自一个文件，注册表驱动，`tvops reskin --launcher tigris` 即可用。
+2. **新增适配器层**。9 个桌面项目各自一个文件，注册表驱动，`airtv reskin --launcher tigris` 即可用。
 3. **能力层归拢**。`netblock` 拆成"代理协议"与"域名表"；`restore` 拆成"快照"与"还原策略"。
 4. **领域层显式化**。`domain/` 不依赖 adb，可离线单测（现在 `risk`/`plan` 已经接近这个状态）。
 5. **契约先行**。先定 `LauncherAdapter` / `Profile` / `Report` 三个契约，再填实现。
@@ -266,7 +266,7 @@ class Report:
 
 | 优先级 | 内容 | 工作量 | ROI | 理由 |
 |---|---|---|---|---|
-| **P0** | `adapters/launcher/` + 3 个适配器（aerial/tigris/tvhome-zh）+ `tvops reskin` | 1.5 天 | ★★★★★ | 把生态地图变现，用户最想要；纯新增，不动现有代码 |
+| **P0** | `adapters/launcher/` + 3 个适配器（aerial/tigris/tvhome-zh）+ `airtv reskin` | 1.5 天 | ★★★★★ | 把生态地图变现，用户最想要；纯新增，不动现有代码 |
 | **P1** | 抽 `workflows/`，cli 从 516 行降到 ≤200 | 1 天 | ★★★★ | 已到临界点，再堆命令会失控；行为不变，风险可控 |
 | **P2** | profile 版本化 + `--mode lite` | 0.5 天 | ★★★ | 存量升级便利；低配电视可用 |
 | **P3** | `interfaces/report` 三层验收 + `guard --watch` | 1 天 | ★★★ | 可观测性；为手机端做准备 |
@@ -280,7 +280,7 @@ class Report:
 ### 阶段 1：适配器层（P0，不改现有代码）✅ 已完成（2026-11-23）
 
 **实际落地**：`profiles/launchers.json`（7 桌面 + 2 工具）、`adapters/launcher.py`、
-`workflows/reskin.py`、`tvops reskin list/install`、测试 17→24 项。
+`workflows/reskin.py`、`airtv reskin list/install`、测试 17→24 项。
 未做真机验证（无可用设备）。
 
 **交付**：
@@ -288,11 +288,11 @@ class Report:
 - `adapters/launcher/{aerial,tigris,tvhome_zh}.py`
 - `adapters/launcher/__init__.py`（注册表）
 - `workflows/reskin.py`
-- `tvops reskin list` / `--launcher <key>` / `--dry-run`
+- `airtv reskin list` / `--launcher <key>` / `--dry-run`
 
 **验收**：
-1. `tvops reskin list` 能列出 9 个候选及各自限制
-2. `tvops reskin --launcher tvhome-zh --dry-run` 输出将执行的完整步骤
+1. `airtv reskin list` 能列出 9 个候选及各自限制
+2. `airtv reskin --launcher tvhome-zh --dry-run` 输出将执行的完整步骤
 3. 真机上装一个桌面并接管 Home，`verify` 三层全绿
 4. 失败能回滚原 Home
 
@@ -312,7 +312,7 @@ class Report:
 
 **交付**：
 - profile 加 `version`/`sha256`/`setup`
-- `tvops profile update`（拉最新 + 校验 + 备份旧版）
+- `airtv profile update`（拉最新 + 校验 + 备份旧版）
 - `--mode lite`（跳过截图、缩短超时、减少检查项）
 
 **验收**：

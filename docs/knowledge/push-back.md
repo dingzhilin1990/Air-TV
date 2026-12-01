@@ -46,7 +46,7 @@ E CommonService: [PatchUpdate][PatchUpdateDownTask]:mPackageName : com.stv.boota
 
 ## 3. 归因方法
 
-TVOps 的 `guard --explain` 按这个顺序推断：
+Air-TV 的 `guard --explain` 按这个顺序推断：
 
 | 步骤 | 线索 | 结论 |
 |---|---|---|
@@ -65,7 +65,7 @@ pm uninstall <pkg>              # 删 /data/app 副本
 pm uninstall --user 0 <pkg>     # 再对用户卸载
 ```
 
-TVOps：`tvops guard --heal` 定期执行。缺点：每次开机都会被推一次。
+Air-TV：`airtv guard --heal` 定期执行。缺点：每次开机都会被推一次。
 
 ### L1.5 本机 HTTP 代理（2026-11-11 实测有效，但只拦得住一部分）
 
@@ -113,7 +113,7 @@ ota-scloud.cp21.ott.cibntv.net   # OTA 清单
 42.81.251.166                    # 备用直连 IP（需防火墙层，DNS 拦不住）
 ```
 
-TVOps：`tvops dns --export adguard`。
+Air-TV：`airtv dns --export adguard`。
 
 ### L3 换层（终极，改使用习惯）
 
@@ -141,7 +141,7 @@ TVOps：`tvops dns --export adguard`。
 | TCL / 雷鸟 | 待补 | 待补 | 待补 | 待补 |
 | 海信 VIDAA | 待补 | 待补 | 待补 | 待补 |
 
-> 贡献方式：`tvops scan --export` 生成 profile，附一段开机 6 分钟的 logcat 摘要即可。
+> 贡献方式：`airtv scan --export` 生成 profile，附一段开机 6 分钟的 logcat 摘要即可。
 
 ## 7. 检测话术（给非技术用户）
 

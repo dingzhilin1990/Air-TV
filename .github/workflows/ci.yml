@@ -20,7 +20,7 @@ jobs:
           python-version: ${{ matrix.python }}
 
       - name: 语法检查
-        run: python -m compileall -q tvops
+        run: python -m compileall -q airtv
 
       - name: 冒烟测试（不需要设备）
         run: python tests/test_smoke.py
@@ -28,10 +28,10 @@ jobs:
       - name: 离线命令可用性
         shell: bash
         run: |
-          python -m tvops --version
-          python -m tvops reskin list
-          python -m tvops dns --export adguard > /dev/null
-          python -m tvops focus bank
+          python -m airtv --version
+          python -m airtv reskin list
+          python -m airtv dns --export adguard > /dev/null
+          python -m airtv focus bank
 
   package:
     name: 打包可安装性
@@ -50,6 +50,6 @@ jobs:
           python -m venv /tmp/venv
           /tmp/venv/bin/pip install dist/*.whl
           cd /tmp
-          /tmp/venv/bin/tvops --version
-          /tmp/venv/bin/tvops reskin list
-          /tmp/venv/bin/tvops focus bank
+          /tmp/venv/bin/airtv --version
+          /tmp/venv/bin/airtv reskin list
+          /tmp/venv/bin/airtv focus bank

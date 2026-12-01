@@ -19,8 +19,8 @@ body:
       label: 复现步骤
       description: 从哪条命令开始、之前做过什么
       placeholder: |
-        1. tvops connect 192.168.1.20
-        2. tvops scan --profile letv-f55
+        1. airtv connect 192.168.1.20
+        2. airtv scan --profile letv-f55
         3. ...
     validations:
       required: true

@@ -26,7 +26,7 @@ class Adb:
 
     def __init__(self, adb_path: Optional[str] = None, serial: Optional[str] = None,
                  timeout: int = 25):
-        self.adb_path = adb_path or os.environ.get("TVOPS_ADB") or shutil.which("adb") or "adb"
+        self.adb_path = adb_path or os.environ.get("AIRTV_ADB") or shutil.which("adb") or "adb"
         self.serial = serial
         self.timeout = timeout
 
@@ -45,7 +45,7 @@ class Adb:
             return proc.returncode, proc.stdout or b""
         except FileNotFoundError:
             raise AdbError(
-                "找不到 adb。请安装 Android platform-tools，或设置环境变量 TVOPS_ADB 指向 adb 可执行文件。"
+                "找不到 adb。请安装 Android platform-tools，或设置环境变量 AIRTV_ADB 指向 adb 可执行文件。"
             )
         except subprocess.TimeoutExpired:
             return 124, b"[timeout]"

@@ -185,7 +185,7 @@
       },
       "home_guard": false,
       "requires": [],
-      "notes": "不是桌面。12KB，9 种路径打开被隐藏的开发者选项。对应 tvops adb-guide"
+      "notes": "不是桌面。12KB，9 种路径打开被隐藏的开发者选项。对应 airtv adb-guide"
     },
     {
       "key": "z7x-adb",

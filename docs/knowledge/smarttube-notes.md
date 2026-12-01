@@ -17,9 +17,9 @@ SmartTube 的存在证明了"去广告"其实有四个互不替代的层面：
 | 层 | 做法 | 代表 | 代价 |
 |---|---|---|---|
 | ① 内容源 | 客户端**根本不请求广告** | SmartTube | 只能覆盖单一 App；要重写客户端 |
-| ② 网络 | DNS / 代理 / 网关拦域名 | TVOps `dns` / `netblock`、Pi-hole | 电脑或网关必须常在；IP 直连、本地缓存绕得过 |
+| ② 网络 | DNS / 代理 / 网关拦域名 | Air-TV `dns` / `netblock`、Pi-hole | 电脑或网关必须常在；IP 直连、本地缓存绕得过 |
 | ③ 界面 | 换桌面，去掉推荐位/推广位 | CleanYourTV、Aerial、Tigris | 只去掉"桌面上的"，不改变 App 内广告 |
-| ④ 设备 | 禁用/卸载广告组件 | TVOps `apply` | 会被静默回推；有些包禁用会卡开机 |
+| ④ 设备 | 禁用/卸载广告组件 | Air-TV `apply` | 会被静默回推；有些包禁用会卡开机 |
 
 关键结论（对用户解释时很有用）：
 
@@ -47,13 +47,13 @@ sha256 只能证明"文件没变"，
 上游被入侵后重新签名打包，sha256 是全新的值，看起来完全正常。
 ```
 
-落地：新增 `tvops/sigcheck.py`
+落地：新增 `airtv/sigcheck.py`
 - 从 `dumpsys package` 的 `PackageSignatures{[hash]}` 取签名指纹（不需要 apksigner）
-- 首次见到记录到 `.tvops/signatures.json`，之后每次比对
+- 首次见到记录到 `.airtv/signatures.json`，之后每次比对
 - **指纹变了就停止设 Home**，不当成"通过"
 - 也能提前发现"上游换了密钥"——那意味着以后没法覆盖安装
 
-`tvops sig --package <pkg> [--expect <fp>]` 可单独核对。
+`airtv sig --package <pkg> [--expect <fp>]` 可单独核对。
 
 ### ② 自更新的硬边界：电视端 App 也不能静默升级
 

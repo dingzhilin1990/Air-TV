@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.environ.get("TVOPS_DATA") or os.path.join(PACKAGE_DIR, "data")
+DATA_DIR = os.environ.get("AIRTV_DATA") or os.path.join(PACKAGE_DIR, "data")
 PROFILES_DIR = os.path.join(DATA_DIR, "profiles")
 
 def _norm(rel: str) -> str:
@@ -44,7 +44,7 @@ def generic_profile() -> str:
     return os.path.join(PROFILES_DIR, "generic-androidtv.json")
 
 def launchers_registry() -> str:
-    override = os.environ.get("TVOPS_LAUNCHERS")
+    override = os.environ.get("AIRTV_LAUNCHERS")
     if override and os.path.exists(override):
         return override
     return os.path.join(PROFILES_DIR, "launchers.json")

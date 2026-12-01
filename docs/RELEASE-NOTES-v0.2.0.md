@@ -5,11 +5,11 @@
 ## 装
 
 ```bash
-pipx install tvops      # 或 pip install --user tvops
-tvops --version
+pipx install airtv      # 或 pip install --user airtv
+airtv --version
 ```
 
-零第三方依赖，Python 3.10+。也可 clone 后 `python -m tvops`。
+零第三方依赖，Python 3.10+。也可 clone 后 `python -m airtv`。
 
 ## 能干什么
 

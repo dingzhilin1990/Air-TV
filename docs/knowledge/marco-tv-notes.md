@@ -16,11 +16,11 @@
 - 本地备份与恢复、诊断报告、局域网手机管理
 - 内置在线更新（签名 + 完整性校验）
 
-**与 TVOps 的关系：互补，不是竞品。**
+**与 Air-TV 的关系：互补，不是竞品。**
 
 ```
 MarcoTV  →  桌面层（Reskin）：把电视变好看、好用
-TVOps    →  治理层（Ops）：去广告、验证、守护、回滚
+Air-TV    →  治理层（Ops）：去广告、验证、守护、回滚
 ```
 
 我们的 `reskin` 适配器（路线图 v0.4）可以把 MarcoTV 列为候选 launcher 之一，
@@ -32,9 +32,9 @@ TVOps    →  治理层（Ops）：去广告、验证、守护、回滚
 
 | MarcoTV 的做法 | 它的实现位置 | 我们的落地 | 状态 |
 |---|---|---|---|
-| **恢复前预览**：先列出将还原哪些、当前是什么状态 | `BackupPanel` + `HomeSetupSnapshot` | `tvops restore --preview` | ✅ 已实现 |
+| **恢复前预览**：先列出将还原哪些、当前是什么状态 | `BackupPanel` + `HomeSetupSnapshot` | `airtv restore --preview` | ✅ 已实现 |
 | **恢复前自动备份原配置** | `BackupStore`（15.9KB） | `restore` 前先 `snapshot create`（待做） | ⏳ |
-| **可导出的诊断报告** | `Diagnostics` + `HealthPanel` | `tvops verify --report` → `.tvops/reports/*.md` | ✅ 已实现 |
+| **可导出的诊断报告** | `Diagnostics` + `HealthPanel` | `airtv verify --report` → `.airtv/reports/*.md` | ✅ 已实现 |
 | **本地异常记录、不上传日志** | `Diagnostics` | 所有报告只落本地，文档明确声明 | ✅ |
 | **分项诊断**（每项给原因 + 修复） | `HealthPanel` | `Check.fix` 字段已在用 | ✅ 已有 |
 | **验证范围文档**：真机/模拟器/未验证分开标注 | `docs/验证范围.md`（19KB） | `docs/VERIFICATION.md` | ✅ 已新建 |
@@ -65,7 +65,7 @@ TVOps    →  治理层（Ops）：去广告、验证、守护、回滚
 
 这句话点出了一个普遍误区：**"装上了" ≠ "能接管 Home" ≠ "重启后还能自动恢复"**。
 
-我们对应到 TVOps 上就是三层验收：
+我们对应到 Air-TV 上就是三层验收：
 
 | 层级 | 验收问题 |
 |---|---|
@@ -79,18 +79,18 @@ TVOps    →  治理层（Ops）：去广告、验证、守护、回滚
 
 ## 5. ⚠️ 许可证边界（必须遵守）
 
-| 项 | MarcoTV | TVOps |
+| 项 | MarcoTV | Air-TV |
 |---|---|---|
 | 许可证 | **GPL-3.0-only** | MIT |
 
 **规则**：
 
-1. **不能复制其任何源码/资源/文档原文**。GPL-3.0 有传染性，一旦引入，整个 TVOps 必须转为 GPL-3.0。
+1. **不能复制其任何源码/资源/文档原文**。GPL-3.0 有传染性，一旦引入，整个 Air-TV 必须转为 GPL-3.0。
 2. **可以借鉴**：架构思路、交互模型、文档结构、验收方法论 —— 这些属于思想，不受版权保护。
 3. **引用时要注明**：本文件的"吸收清单"即为注明方式。
 4. 如果将来确实想用它的代码，只有两条路：整个项目转 GPL-3.0，或把该模块独立成 GPL 子项目并明示。
 
-**当前状态**：TVOps 未包含 MarcoTV 的任何代码，仅借鉴设计。许可证保持 MIT。
+**当前状态**：Air-TV 未包含 MarcoTV 的任何代码，仅借鉴设计。许可证保持 MIT。
 
 ---
 

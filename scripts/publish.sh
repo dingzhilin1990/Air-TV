@@ -3,7 +3,7 @@
 # 用法：bash scripts/publish.sh [仓库名] [public|private]
 set -euo pipefail
 
-REPO_NAME="${1:-tvops}"
+REPO_NAME="${1:-Air-TV}"
 VISIBILITY="${2:-public}"
 DESC="Android TV 治理控制台：去广告 · 计划 · 验证 · 守护 · 回滚（无 root，全程可逆）"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,8 +33,8 @@ if grep -q "<owner>" README.md; then
 fi
 
 # 2. 版本 tag（已存在则跳过）
-if ! git rev-parse -q --verify "refs/tags/v$(python -c "import tvops;print(tvops.__version__)" 2>/dev/null)" >/dev/null; then
-  VER="v$(python -c "import tvops;print(tvops.__version__)" 2>/dev/null || echo 0.0.0)"
+if ! git rev-parse -q --verify "refs/tags/v$(python -c "import airtv;print(airtv.__version__)" 2>/dev/null)" >/dev/null; then
+  VER="v$(python -c "import airtv;print(airtv.__version__)" 2>/dev/null || echo 0.0.0)"
   git tag -a "$VER" -m "$VER"
   echo "✅ 已打 tag $VER"
 fi

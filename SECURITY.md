@@ -32,6 +32,6 @@
 
 ## 给使用者的三条
 
-1. 开完 TV 上的 ADB 后，用完跑 `tvops handover --close-adb`；**5555 是明文端口**。
+1. 开完 TV 上的 ADB 后，用完跑 `airtv handover --close-adb`；**5555 是明文端口**。
 2. 代理方案必须"先 revert、再停服务"，顺序反了电视会断网。
-3. 任何禁用动作前先 `tvops snapshot create`，出问题 `tvops restore --last`。
+3. 任何禁用动作前先 `airtv snapshot create`，出问题 `airtv restore --last`。

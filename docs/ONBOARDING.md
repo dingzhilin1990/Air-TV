@@ -16,7 +16,7 @@
 不确定就先跑：
 
 ```bash
-python -m tvops discover
+python -m airtv discover
 ```
 
 扫不到设备，说明 ADB 没开或不同网段，先解决这个，别往下走。
@@ -42,12 +42,12 @@ python -m tvops discover
 
 > **找不到「开发者选项」？** 90% 的人卡在这一步。见 [`ADB-ENABLE.md`](ADB-ENABLE.md)：
 > 含 9 种绕过隐藏入口的路径、极米等特殊机型的专用方案。
-> 也可以直接跑 `tvops adb-guide --brand <品牌>`。
+> 也可以直接跑 `airtv adb-guide --brand <品牌>`。
 
 **连上后立刻做**（否则清理中途出问题无法救援）：
 
 ```bash
-tvops doctor --ensure-adb
+airtv doctor --ensure-adb
 ```
 
 ---
@@ -55,8 +55,8 @@ tvops doctor --ensure-adb
 ## 第 2 步：连接并读取指纹
 
 ```bash
-python -m tvops connect 192.168.1.20
-python -m tvops probe
+python -m airtv connect 192.168.1.20
+python -m airtv probe
 ```
 
 **验收点**：输出的型号 / Android 版本 / 桌面包名，和电视实际一致。
@@ -68,7 +68,7 @@ python -m tvops probe
 ## 第 3 步：只读扫描（零风险）
 
 ```bash
-python -m tvops scan --profile letv-f55
+python -m airtv scan --profile letv-f55
 ```
 
 **验收点**：
@@ -84,12 +84,12 @@ python -m tvops scan --profile letv-f55
 ## 第 4 步：生成计划（仍然零风险）
 
 ```bash
-python -m tvops plan --profile letv-f55 --batch 3
+python -m airtv plan --profile letv-f55 --batch 3
 ```
 
 **验收点**：
 
-- 计划文件生成在 `.tvops/plan-*.json`
+- 计划文件生成在 `.airtv/plan-*.json`
 - 每个包都有中文用途说明
 - 禁卸包被显式"跳过"并列出原因
 
@@ -100,7 +100,7 @@ python -m tvops plan --profile letv-f55 --batch 3
 ## 第 5 步：执行（第一次务必小批量）
 
 ```bash
-python -m tvops apply --plan .tvops/plan-xxx.json --yes
+python -m airtv apply --plan .airtv/plan-xxx.json --yes
 ```
 
 **验收点**：
@@ -116,23 +116,23 @@ python -m tvops apply --plan .tvops/plan-xxx.json --yes
 
 MarcoTV 有句话说得对：**"能安装"和"能接管 Home"和"重启后还能自动恢复"是三个不同的验收项。**
 
-TVOps 对应三层：
+Air-TV 对应三层：
 
 | 层级 | 验收问题 | 命令 | 通过标准 |
 |---|---|---|---|
-| **L1 执行** | 包真的被卸了吗 | `tvops scan` | 目标包不出现在列表里 |
-| **L2 生效** | 电视还能正常用吗 | `tvops verify --report` | 健康分 ≥ 85，无硬指标失败 |
-| **L3 持久** | **重启后**还保持吗 | 重启电视 → `tvops guard` | 无 `came_back` / `updated_copy` |
+| **L1 执行** | 包真的被卸了吗 | `airtv scan` | 目标包不出现在列表里 |
+| **L2 生效** | 电视还能正常用吗 | `airtv verify --report` | 健康分 ≥ 85，无硬指标失败 |
+| **L3 持久** | **重启后**还保持吗 | 重启电视 → `airtv guard` | 无 `came_back` / `updated_copy` |
 
 **L3 是最容易被跳过、也最容易翻车的一层。** 乐视的广告就是"L1 通过、L3 失败"。
 
 ```bash
 # 留一份快照作为基准
-tvops snapshot create --profile letv-f55
+airtv snapshot create --profile letv-f55
 
 # 重启电视后
-tvops guard            # 看包有没有被装回来
-tvops verify --report  # 看系统是否正常
+airtv guard            # 看包有没有被装回来
+airtv verify --report  # 看系统是否正常
 ```
 
 ---
@@ -142,9 +142,9 @@ tvops verify --report  # 看系统是否正常
 任何时候想回到动手前：
 
 ```bash
-tvops restore --preview --last    # 先看会发生什么
-tvops restore --last              # 执行
-tvops verify                      # 确认恢复后系统正常
+airtv restore --preview --last    # 先看会发生什么
+airtv restore --last              # 执行
+airtv verify                      # 确认恢复后系统正常
 ```
 
 **验收点**：`verify` 健康分回到 100，电视重启后能正常进桌面。
@@ -159,11 +159,11 @@ tvops verify                      # 确认恢复后系统正常
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | `connect` 超时 | 电视关机 / 待机断网 / 不同网段 | 先 `ping`，再确认同一 Wi-Fi |
-| `pm uninstall` 返回 SecurityException | 固件拦截 | 只能改用 `pm uninstall --user 0`（TVOps 已默认） |
+| `pm uninstall` 返回 SecurityException | 固件拦截 | 只能改用 `pm uninstall --user 0`（Air-TV 已默认） |
 | 卸完卡在开机动画 | 卸了守护服务 | 用系统分区 APK 两步装回，见 `SAFETY.md` 第 6 节 |
 | 弹「守护服务已停止运行」 | 只做了 `pm install -r`，没删副本 | `pm uninstall <pkg>` 删副本，见 `SAFETY.md` 第 4 节 |
-| 广告几天后回来 | 厂商静默回推 | `tvops guard` 检测；根治需网关拦截 |
-| 电视连不上网 | 代理设置残留 | `tvops proxy revert`，见 `SAFETY.md` 5.5 |
+| 广告几天后回来 | 厂商静默回推 | `airtv guard` 检测；根治需网关拦截 |
+| 电视连不上网 | 代理设置残留 | `airtv proxy revert`，见 `SAFETY.md` 5.5 |
 
 ---
 

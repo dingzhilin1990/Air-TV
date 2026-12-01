@@ -60,7 +60,7 @@
       - 没有强制暂停第三方 App 的公开 API → 涉及别人的 App 只能"尽力而为"，不承诺
       - 验收标准必须是 **L3 持久**（重启后仍生效 + 被杀后自恢复），不是"装上了能跑"
 - [ ] 手机端（Android）：扫码连接 + 一键 apply + 通知告警
-- [ ] 单文件发布：`tvops.pyz`，双击即用
+- [ ] 单文件发布：`airtv.pyz`，双击即用
 - [ ] Agent 提示词包：给 WorkBuddy / Claude Code / Codex 的标准流程
 - [ ] Telegram / 企业微信告警（guard 发现回推时推送）
 
@@ -74,7 +74,7 @@
 ## v1.0 — 知识库与社区
 
 - [ ] 机型档案 50+，每份含"禁卸项 / 回推链 / DNS 建议"
-- [ ] 社区贡献流程：`tvops scan --export` 直接生成可提交的 profile
+- [ ] 社区贡献流程：`airtv scan --export` 直接生成可提交的 profile
 - [ ] Profile 校验 CI：禁卸包不得出现在 green
 - [ ] 事故库：每类失败附复现步骤与修复命令
 

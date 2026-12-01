@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tvops"
+name = "air-tv"
 dynamic = ["version"]
 description = "Android TV 治理控制台：去广告 · 计划 · 验证 · 守护 · 回滚（无 root，全程可逆）"
 readme = "README.md"
@@ -29,14 +29,14 @@ classifiers = [
 ]
 
 [project.scripts]
-tvops = "tvops.cli:main"
+airtv = "airtv.cli:main"
 
 [tool.setuptools]
-packages = ["tvops", "tvops.adapters", "tvops.workflows"]
+packages = ["airtv", "airtv.adapters", "airtv.workflows"]
 include-package-data = true
 
 [tool.setuptools.dynamic]
-version = { attr = "tvops.__version__" }
+version = { attr = "airtv.__version__" }
 
 [tool.setuptools.package-data]
-tvops = ["data/profiles/*.json", "data/profiles/*.jsonl"]
+airtv = ["data/profiles/*.json", "data/profiles/*.jsonl"]

@@ -1,6 +1,6 @@
 # Focus 示例题库（24 题，全部自写，不含任何第三方题库内容）
 # 格式：每行一个 JSON 对象；answer 是 options 的 0 基下标
-# 正式使用请自建题库：复制本文件改内容，然后 `tvops focus bank check`
+# 正式使用请自建题库：复制本文件改内容，然后 `airtv focus bank check`
 {"id":"m1-001","grade":1,"subject":"math","q":"7 + 8 = ?","options":["13","14","15","16"],"answer":2,"explain":"7+8=15"}
 {"id":"m1-002","grade":1,"subject":"math","q":"12 - 5 = ?","options":["5","6","7","8"],"answer":2,"explain":"12-5=7"}
 {"id":"m1-003","grade":1,"subject":"math","q":"9 + 6 = ?","options":["14","15","16","17"],"answer":1,"explain":"9+6=15"}

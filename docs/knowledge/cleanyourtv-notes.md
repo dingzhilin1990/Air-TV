@@ -21,7 +21,7 @@
 
 ## 2. 我们与它的定位差异
 
-| | CleanYourTV | TVOps |
+| | CleanYourTV | Air-TV |
 |---|---|---|
 | 重心 | 清理 + 换桌面（把电视变干净、变好看） | 清理之后的**运维闭环**（验证、守护、回滚、收尾） |
 | 交付形态 | 一个 Agent 提示词 + 一堆脚本 | 可编排的 CLI（17 个命令）+ 机型知识库 |
@@ -43,8 +43,8 @@
 需要装回 → `pm install -r` 产生 `/data/app` 副本 → 副本缺 `oat/lib` → 崩溃循环。
 
 落地：
-- `tvops apply` 默认 `--action disable`，回滚是 `pm enable`（一步、不需要 APK）
-- `tvops restore` 先查 `pm list packages -d`，发现"包还在只是被禁用"就直接 `pm enable`
+- `airtv apply` 默认 `--action disable`，回滚是 `pm enable`（一步、不需要 APK）
+- `airtv restore` 先查 `pm list packages -d`，发现"包还在只是被禁用"就直接 `pm enable`
 - `pm path` 有输出 **不等于** 已还原（disable 后路径仍在）——这个陷阱写进 SAFETY 第 4 节
 
 ### ② 硬禁清单要"列全"，不能靠关键词猜
@@ -68,7 +68,7 @@
 > The stock launcher is disabled only after the new launcher is installed and confirmed as
 > Home (`dumpsys activity activities | grep mFocusedApp`).
 
-落地：`tvops reskin` 新增 `mFocusedApp` 复核，并把 `home_owner` 写进结果 JSON。
+落地：`airtv reskin` 新增 `mFocusedApp` 复核，并把 `home_owner` 写进结果 JSON。
 
 ### ⑤ setupwraith 持有 Wi-Fi 时禁用 = 断网 + 断 ADB
 
@@ -91,7 +91,7 @@
 > Close ADB afterwards… check it with `tools/adb-closed.py <tv ip> <port>`…
 > Only the tool's "closed" counts. Port 5555 is plaintext.
 
-落地：新增 `tvops handover`——先查残留（代理 / ADB 开关 / 网络端口 / 无线调试），
+落地：新增 `airtv handover`——先查残留（代理 / ADB 开关 / 网络端口 / 无线调试），
 再关 ADB；**代理没清就拒绝关 ADB**（否则再也连不上）。
 
 ### ⑧ 小批量 + 批间截图
@@ -115,13 +115,13 @@
 显示今日查询数/拦截数，并提供"暂停 5 分钟"按钮（`Server.java` 是 API 客户端，不是代理）。
 作者也注明"**未在真实 Pi-hole / AdGuard 上验证过**"。
 
-真正的设备侧/网络侧拦截在 TVOps 的 `netblock`（本机 HTTP 代理）与 `dns`（网关规则）里。
+真正的设备侧/网络侧拦截在 Air-TV 的 `netblock`（本机 HTTP 代理）与 `dns`（网关规则）里。
 
 ## 6. 可以继续借鉴（未落地）
 
-1. **`debloat.txt` 互操作**：`tvops scan --export-debloat` 输出 1 包 1 行的纯文本，
+1. **`debloat.txt` 互操作**：`airtv scan --export-debloat` 输出 1 包 1 行的纯文本，
    可直接喂给它的 `tools/disable.sh`；反向也能导入它们的 `examples/`。
-2. **`--screenshot` 批间取证**：`adb exec-out screencap` 存到 `.tvops/shots/`。
+2. **`--screenshot` 批间取证**：`adb exec-out screencap` 存到 `.airtv/shots/`。
 3. **"一次只问一个清单问题"**：把"家人会用的应用（流媒体/语音/投屏/固件升级）"
    合并成一个勾选清单，而不是逐个 y/N。这是交互设计上的优化，值得抄。
 

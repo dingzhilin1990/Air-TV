@@ -3,6 +3,28 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.3.0] — 2026-12-01
+
+项目更名为 **Air-TV**（原名 TVOps）。
+
+### 破坏性变更
+
+| 旧 | 新 |
+|---|---|
+| 仓库 `tvops` | `Air-TV` |
+| 命令 `tvops ...` | `airtv ...` |
+| pip 包 / 模块 `tvops` | `air-tv` / `import airtv` |
+| 状态目录 `.tvops/` | `.airtv/` |
+| 环境变量 `TVOPS_SERIAL` / `TVOPS_DATA` / `TVOPS_LAUNCHERS` | `AIRTV_` 前缀 |
+| 内置机型 `profiles/*.json` | `airtv/data/profiles/*.json`（随包） |
+
+**不提供 `tvops` 别名**：发布不足一小时、无外部用户，保留别名只会让文档和排障分叉。
+需要用旧名的可检出 tag `v0.2.2`。
+
+### 功能
+
+无变化。19 个命令、82 项测试、行为与 0.2.2 一致，仅是命名。
+
 ## [0.2.2] — 2026-12-01
 
 修复 0.2.1 没修干净的那件事。
@@ -11,7 +33,7 @@
 
 0.2.1 用 `isatty()` 决定要不要切编码。但 Windows 上 `> NUL` 重定向时，
 NUL 是**字符设备**，`isatty()` 返回 `True`，守卫被跳过，仍然用 cp1252 写 emoji → 崩。
-CI 的 `python -m tvops dns --export adguard > /dev/null` 正好踩中。
+CI 的 `python -m airtv dns --export adguard > /dev/null` 正好踩中。
 
 ### 修复
 
@@ -79,11 +101,11 @@ CI 的 `python -m tvops dns --export adguard > /dev/null` 正好踩中。
 ### 打包与分发
 
 - 新增 `pyproject.toml` + `MANIFEST.in`：`pip install .` / `pipx install` 可用，
-  生成 `tvops` 命令；已在一台干净 venv 里装过并验证 `--version` / `reskin list` / `focus bank`
-- 机型档案从仓库根 `profiles/` 移入包内 `tvops/data/profiles/`，随 wheel 分发
-- 新增 `tvops/paths.py` 统一定位数据：支持 `letv-f55`、`letv-f55.json`、
+  生成 `airtv` 命令；已在一台干净 venv 里装过并验证 `--version` / `reskin list` / `focus bank`
+- 机型档案从仓库根 `profiles/` 移入包内 `airtv/data/profiles/`，随 wheel 分发
+- 新增 `airtv/paths.py` 统一定位数据：支持 `letv-f55`、`letv-f55.json`、
   `profiles/letv-f55.json` 三种写法，旧文档不用改
-- 可用 `TVOPS_DATA` / `TVOPS_LAUNCHERS` 覆盖数据目录，放自己的机型库
+- 可用 `AIRTV_DATA` / `AIRTV_LAUNCHERS` 覆盖数据目录，放自己的机型库
 
 ### 文档
 
@@ -94,7 +116,7 @@ CI 的 `python -m tvops dns --export adguard > /dev/null` 正好踩中。
 
 ### 已知限制
 
-- 未提供 pip/pipx 安装包；需 clone 后在目录内 `python -m tvops`
+- 未提供 pip/pipx 安装包；需 clone 后在目录内 `python -m airtv`
 - 真机验证不完整：`apply`、`install`、`focus`、`handover --close-adb` 均未在真机跑全链路
 - 无 root 时设备侧无法根治开机广告（能力边界，见 `docs/knowledge/push-back.md`）
 

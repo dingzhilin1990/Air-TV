@@ -77,5 +77,5 @@ def report(drifts: List[Dict]) -> str:
         lines.append(f"  {d['package']}{tag}")
         if d["path"]:
             lines.append(f"     {d['path']}")
-    lines.append("\n处置：tvops guard --heal   或   tvops guard --explain <包名>")
+    lines.append("\n处置：airtv guard --heal   或   airtv guard --explain <包名>")
     return "\n".join(lines)

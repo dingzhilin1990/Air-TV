@@ -1,6 +1,6 @@
 # 验证范围
 
-> 这份文档回答一个问题：**TVOps 的每个功能，到底在哪台设备上真实验证过？**
+> 这份文档回答一个问题：**Air-TV 的每个功能，到底在哪台设备上真实验证过？**
 >
 > 借鉴 MarcoTV 的 `验证范围.md` 做法：把"真机验证 / 离线验证 / 未验证"分开写，
 > 不用"应该可以"含糊过去。
@@ -39,7 +39,7 @@
 | `probe` / `scan` | ✅ 型号与包清单正确 |
 | 包分级 | ✅ 小米 PatchWall 相关包被正确标为 keep |
 | Aerial 桌面接管 | ✅ 已安装并前台运行（另一项目） |
-| TVOps `apply` | ❌ 未执行（用户选择只盘点不卸载） |
+| Air-TV `apply` | ❌ 未执行（用户选择只盘点不卸载） |
 
 ---
 
@@ -60,9 +60,9 @@
 | `reskin.preflight` | 厂商 HOME 风险识别（创维/酷开、TCL、小米），纯 Android 机型不误报 |
 
 **打包与安装（2026-12-01 实测）**：`python -m pip wheel .` 产出
-`tvops-0.2.0-py3-none-any.whl`；在干净 venv 里 `pip install` 后，从**任意目录**
-执行 `tvops --version` / `tvops reskin list` / `tvops focus bank` 均正常，
-说明 `tvops/data/profiles/` 已随包分发且路径解析不依赖仓库结构。
+`airtv-0.2.0-py3-none-any.whl`；在干净 venv 里 `pip install` 后，从**任意目录**
+执行 `airtv --version` / `airtv reskin list` / `airtv focus bank` 均正常，
+说明 `airtv/data/profiles/` 已随包分发且路径解析不依赖仓库结构。
 | `dns` | AdGuard / hosts / router / json 四种格式、禁拦域名不生成规则 |
 | `model` | DeviceProfile slug、未知字段容错 |
 
@@ -112,27 +112,27 @@
 
 ```bash
 # 1. 只读，零风险
-tvops doctor
-tvops probe
-tvops scan --profile profiles/<你的机型>.json
+airtv doctor
+airtv probe
+airtv scan --profile profiles/<你的机型>.json
 
 # 2. 生成计划，人工复核
-tvops plan --profile profiles/<你的机型>.json --batch 3
+airtv plan --profile profiles/<你的机型>.json --batch 3
 
 # 3. 先拿一个绿色包试单发
-tvops apply --plan .tvops/plan-xxx.json --yes    # batch 调小到 1-2
+airtv apply --plan .airtv/plan-xxx.json --yes    # batch 调小到 1-2
 
 # 4. 验证 + 留快照
-tvops verify --report
-tvops snapshot create --profile profiles/<你的机型>.json
+airtv verify --report
+airtv snapshot create --profile profiles/<你的机型>.json
 
 # 5. 测回滚（关键）
-tvops restore --preview --last
-tvops restore --last
-tvops verify
+airtv restore --preview --last
+airtv restore --last
+airtv verify
 ```
 
-把结果（尤其失败项）提 Issue，附 `tvops verify --report` 生成的 Markdown。
+把结果（尤其失败项）提 Issue，附 `airtv verify --report` 生成的 Markdown。
 报告里不含 MAC / 序列号，可以直接贴。
 
 ---

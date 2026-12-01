@@ -34,7 +34,7 @@ adb connect <电视IP>:5555
 一条命令拿到对应步骤：
 
 ```bash
-tvops adb-guide --brand xiaomi
+airtv adb-guide --brand xiaomi
 ```
 
 ---
@@ -91,7 +91,7 @@ adb shell am start -a android.settings.DEVICE_INFO_SETTINGS
 清理过程中如果 ADB 被关掉，你就**再也连不上**，只能恢复出厂。
 
 ```bash
-tvops doctor --ensure-adb
+airtv doctor --ensure-adb
 ```
 
 它检查三项并尽量写回：
@@ -107,7 +107,7 @@ tvops doctor --ensure-adb
 ### 4.2 记下 IP 和原始桌面
 
 ```bash
-tvops probe     # 记下型号、系统版本、桌面包名
+airtv probe     # 记下型号、系统版本、桌面包名
 ```
 
 原始桌面组件名是还原时的关键，别丢。
@@ -145,4 +145,4 @@ adb shell settings put global adb_enabled 0
 - [BuddhaYi/android-tv-developer-enabler](https://github.com/BuddhaYi/android-tv-developer-enabler) — 9 种路径，MIT，12KB
 - [code-ant/z7x-adb](https://github.com/code-ant/z7x-adb) — 极米系列，MIT
 - [Lpaipai/xgimi-adb-guide](https://github.com/Lpaipai/xgimi-adb-guide) — 极米手动开启过程
-- `tvops adb-guide` — 本项目的命令行版本
+- `airtv adb-guide` — 本项目的命令行版本

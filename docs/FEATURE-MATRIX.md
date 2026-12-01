@@ -13,13 +13,13 @@
 | [TV Detox](https://github.com/Ansub/tv-detox) | AI 提示词驱动清理 | Prompt + Java | MIT |
 | [TidyTV](https://github.com/jolan94/tidytv) | 手机端一键清理 | Kotlin | MIT |
 | [couch-tv](https://github.com/Seagey/couch-tv) | 自定义主页 + 手机遥控 + AI 助手 | Python | MIT |
-| **TVOps** | **治理编排 + 守护 + 知识库** | Python（零依赖） | MIT |
+| **Air-TV** | **治理编排 + 守护 + 知识库** | Python（零依赖） | MIT |
 
 ## 2. 逐项能力对比
 
 图例：✅ 完整　⚠️ 部分　❌ 无　🔗 通过集成
 
-| # | 能力 | CleanYourTV | Aerial | UAD | FreeMyTV | TVDetox | TidyTV | **TVOps** |
+| # | 能力 | CleanYourTV | Aerial | UAD | FreeMyTV | TVDetox | TidyTV | **Air-TV** |
 |---|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
 | 1 | 分品牌包清单 | ✅ 466 机型 | ❌ | ✅ | ❌ | ⚠️ AI 生成 | ✅ | ✅ |
 | 2 | 包用途说明 | ✅ | ❌ | ✅ | ❌ | ⚠️ | ⚠️ | ✅ |
@@ -59,7 +59,7 @@
 
 把 32 项里"所有项目都是 ❌"的挑出来，就是真正的机会：
 
-| 空白 | 为什么重要 | TVOps 怎么解 |
+| 空白 | 为什么重要 | Air-TV 怎么解 |
 |---|---|---|
 | 回推检测（14） | 用户最大抱怨："清完几天又回来了" | manifest 期望态 + 定期 diff |
 | 回推自愈（15） | 手艺人不可能天天手动重清 | `guard --heal` + 开机钩子 |
@@ -67,9 +67,9 @@
 | 两步还原（10） | 还原本身会把电视搞崩 | 装回 + 删副本，固化进命令 |
 | 批间门禁（7） | 一次卸 20 个，坏了不知道是哪个 | 每批 5 个 + verify |
 | DNS 方案导出（18/19） | 设备侧无解时的唯一出路 | 生成 AdGuard/hosts/路由器规则 |
-| **代理拦截/取证（33）** | 网关权限也拿不到时，最后一条不改系统的路 | `tvops proxy`，observe 模式先看清流量 |
+| **代理拦截/取证（33）** | 网关权限也拿不到时，最后一条不改系统的路 | `airtv proxy`，observe 模式先看清流量 |
 
-**结论：TVOps 不与任何现有项目正面竞争，而是补它们的运维层。**
+**结论：Air-TV 不与任何现有项目正面竞争，而是补它们的运维层。**
 
 ## 4. 推荐组合用法
 
@@ -77,14 +77,14 @@
 |---|---|
 | 只想快点干净 | CleanYourTV 一站式 |
 | 想要 Apple TV 那种质感 | Aerial TV 换桌面，不管清理 |
-| **想要长期稳定、不反复** | **CleanYourTV 的清单 + Aerial 的桌面 + TVOps 的守护** |
+| **想要长期稳定、不反复** | **CleanYourTV 的清单 + Aerial 的桌面 + Air-TV 的守护** |
 | 只有手机 | TidyTV / Clean Your TV app |
 | 电视是 LG/Samsung | Free My TV（ADB 工具够不着） |
-| 老电视 1GB 内存 | TV Detox 的极简启动器 + TVOps 精简清单 |
+| 老电视 1GB 内存 | TV Detox 的极简启动器 + Air-TV 精简清单 |
 
 ## 5. 与 CleanYourTV 的具体差异（最常被拿来比）
 
-| 维度 | CleanYourTV | TVOps |
+| 维度 | CleanYourTV | Air-TV |
 |---|---|---|
 | 交互 | 一键脚本 / AI 助手 | 先 scan→plan，再分批 apply |
 | 安全性 | 依赖清单正确性 | 清单 + 门禁 + 自动回滚 |
@@ -93,7 +93,7 @@
 | 扩展 | 改 Java / 加 addon | 加一个 JSON profile |
 | 桌面 | 自带 | 集成 Aerial / CleanYourTV |
 
-一句话：**CleanYourTV 是"清理工具"，TVOps 是"清理之后的运维系统"。**
+一句话：**CleanYourTV 是"清理工具"，Air-TV 是"清理之后的运维系统"。**
 
 ## 6. 默认动作之争：disable 还是 uninstall（2026-11-23 修订）
 
@@ -111,12 +111,12 @@
 （乐视的 `commonservice` 回推就是这种模式，但它回推的是"安装"，禁用状态会被覆盖，
 所以最终靠网络层而不是卸载解决）。
 
-TVOps 从 v0.1 起默认 `uninstall`，是照着 UAD / CleanYourTV 的清单习惯写的，
+Air-TV 从 v0.1 起默认 `uninstall`，是照着 UAD / CleanYourTV 的清单习惯写的，
 但**没有照抄它们的执行方式**（CleanYourTV 恰恰是 `disable`）。这次已改为默认 `disable`：
 
 ```bash
-tvops apply --plan p.json --yes                 # 默认 disable
-tvops apply --plan p.json --action uninstall    # 需要时才用
+airtv apply --plan p.json --yes                 # 默认 disable
+airtv apply --plan p.json --action uninstall    # 需要时才用
 ```
 
 CleanYourTV 的原话：
@@ -127,7 +127,7 @@ CleanYourTV 的原话：
 
 | 能力 | 说明 | 谁有 |
 |---|---|---|
-| 签名指纹钉定 | `dumpsys` 取 `PackageSignatures`，首次记录、之后比对；变了就停 | 仅 TVOps |
+| 签名指纹钉定 | `dumpsys` 取 `PackageSignatures`，首次记录、之后比对；变了就停 | 仅 Air-TV |
 | 残留检查 + 关 ADB | 代理/端口/无线调试一次性核查，代理没清就拒绝关 ADB | CleanYourTV（脚本级） |
 
 签名这一项来自 SmartTube 的公开事故：开发环境被感染、公钥泄露，用户只能重装。
@@ -138,7 +138,7 @@ CleanYourTV 的原话：
 这两款是**内容管控**，不是设备治理，本来不在同一张表里。但需求真实存在
 （PoHW 21 天 120★，0 未关闭 Issue），所以单独列一节说明我们的取舍。
 
-| | PoHW | 题了个题 | TVOps focus |
+| | PoHW | 题了个题 | Air-TV focus |
 |---|---|---|---|
 | 电视端 | 装 App（2.3MB） | 装 App | **不装** |
 | 拦截方式 | 悬浮窗盖视频 | 悬浮窗/闯关 | `pm disable-user` 禁用应用 |

@@ -167,7 +167,7 @@ def serve(port: int = 8889, mode: str = "block", logger=print) -> None:
     srv.bind(("0.0.0.0", port))
     srv.listen(50)
     logger("TV 代理已启动 0.0.0.0:%d  模式=%s" % (port, mode))
-    logger("电视端: tvops proxy apply --host-ip <本机IP> --port %d" % port)
+    logger("电视端: airtv proxy apply --host-ip <本机IP> --port %d" % port)
     logger("停止后务必 revert，否则电视会断网\n")
     try:
         while True:

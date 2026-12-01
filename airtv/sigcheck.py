@@ -30,7 +30,7 @@ def fingerprint(adb, pkg: str) -> Tuple[str, str]:
 def _store_path(state_dir: str) -> str:
     return os.path.join(state_dir, STORE_NAME)
 
-def load_store(state_dir: str = ".tvops") -> Dict[str, str]:
+def load_store(state_dir: str = ".airtv") -> Dict[str, str]:
     try:
         with open(_store_path(state_dir), encoding="utf-8") as f:
             data = json.load(f)
@@ -38,7 +38,7 @@ def load_store(state_dir: str = ".tvops") -> Dict[str, str]:
     except (OSError, ValueError):
         return {}
 
-def save_store(store: Dict[str, str], state_dir: str = ".tvops") -> bool:
+def save_store(store: Dict[str, str], state_dir: str = ".airtv") -> bool:
     try:
         os.makedirs(state_dir, exist_ok=True)
         with open(_store_path(state_dir), "w", encoding="utf-8") as f:
@@ -57,7 +57,7 @@ def verdict(recorded: Optional[str], expected: str, current: str) -> Tuple[str, 
         return "ok", "签名指纹一致"
     return "changed", f"签名指纹变了（期望 {pin} / 实际 {current}）—— 可能被替换或上游换了密钥"
 
-def verify_or_record(adb, pkg: str, state_dir: str = ".tvops",
+def verify_or_record(adb, pkg: str, state_dir: str = ".airtv",
                      expected: str = "") -> Dict[str, str]:
     """校验签名；首次见到的写入本地记录。"""
     current, err = fingerprint(adb, pkg)

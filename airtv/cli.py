@@ -20,7 +20,7 @@ from .apply import apply as apply_plan
 from .risk import Classifier
 from .workflows import reskin as reskin_wf
 
-STATE_DIR = ".tvops"
+STATE_DIR = ".airtv"
 POLICY = os.path.join(STATE_DIR, "focus.json")
 PSTATE = os.path.join(STATE_DIR, "focus-state.json")
 
@@ -47,11 +47,11 @@ def _save_state(data: dict) -> None:
 
 
 def _adb(args) -> Adb:
-    serial = (getattr(args, "serial", None) or os.environ.get("TVOPS_SERIAL")
+    serial = (getattr(args, "serial", None) or os.environ.get("AIRTV_SERIAL")
               or _load_state().get("serial"))
     client = Adb(adb_path=getattr(args, "adb_path", None), serial=serial)
     if not client.ensure():
-        raise AdbError("没有可用设备。先运行 `tvops discover` 或 `tvops connect <电视IP>`。")
+        raise AdbError("没有可用设备。先运行 `airtv discover` 或 `airtv connect <电视IP>`。")
     _save_state({"serial": client.serial})
     return client
 
@@ -189,13 +189,13 @@ def cmd_plan(args) -> int:
     built.save(out)
     print(f"\n计划已保存: {out}")
     if built.dry_run:
-        print(f"这是 dry-run 计划，执行：tvops apply --plan {out} --yes")
+        print(f"这是 dry-run 计划，执行：airtv apply --plan {out} --yes")
     return 0
 
 
 def cmd_apply(args) -> int:
     if not os.path.exists(args.plan):
-        print(f"❌ 计划文件不存在：{args.plan}\n   先生成：tvops plan --profile <机型>")
+        print(f"❌ 计划文件不存在：{args.plan}\n   先生成：airtv plan --profile <机型>")
         return 2
     client = _adb(args)
     built = plan_mod.Plan.load(args.plan)
@@ -241,7 +241,7 @@ def cmd_snapshot(args) -> int:
     if args.action == "list":
         items = restore.list_all(STATE_DIR)
         if not items:
-            print("还没有快照。运行 `tvops snapshot create`。")
+            print("还没有快照。运行 `airtv snapshot create`。")
             return 0
         for it in items:
             d = it["device"]
@@ -254,7 +254,7 @@ def cmd_snapshot(args) -> int:
     path = restore.create(client, prof, entries, STATE_DIR, mirror=args.mirror)
     print(f"✅ 快照已保存: {path}")
     if args.mirror:
-        print("   已复制一份到电视 /sdcard/.tvops/（换电脑也能恢复）")
+        print("   已复制一份到电视 /sdcard/.airtv/（换电脑也能恢复）")
     return 0
 
 
@@ -279,7 +279,7 @@ def cmd_restore(args) -> int:
     ok = sum(1 for v in results.values() if v == "已还原")
     print(f"\n完成：还原 {ok} 个")
     if ok:
-        print("建议重启电视：tvops verify 后再决定")
+        print("建议重启电视：airtv verify 后再决定")
     return 0
 
 
@@ -294,7 +294,7 @@ def cmd_guard(args) -> int:
         return 0
     path = restore.latest_path(STATE_DIR)
     if not path:
-        print("没有快照，无法比对。先运行 `tvops snapshot create`。")
+        print("没有快照，无法比对。先运行 `airtv snapshot create`。")
         return 2
     drifts = guard.diff(client, restore.load(path))
     print(guard.report(drifts))
@@ -322,7 +322,7 @@ def cmd_proxy(args) -> int:
             print("无法判断本机 IP，请用 --host-ip 指定")
             return 2
         print("已设置电视代理: " + netblock.apply_to_device(client, target, args.port))
-        print("⚠️ 代理进程必须保持运行，否则电视会断网。用完执行：tvops proxy revert")
+        print("⚠️ 代理进程必须保持运行，否则电视会断网。用完执行：airtv proxy revert")
         return 0
     print("已清除电视代理: " + netblock.revert_device(client))
     return 0
@@ -331,7 +331,7 @@ def cmd_proxy(args) -> int:
 def cmd_doctor(args) -> int:
     client = Adb(adb_path=args.adb_path)
     devs = client.devices()
-    print(f"TVOps {__version__}\nPython {sys.version.split()[0]}\nadb: {client.adb_path}"
+    print(f"Air-TV {__version__}\nPython {sys.version.split()[0]}\nadb: {client.adb_path}"
           f"\n已连接设备: {', '.join(devs) if devs else '无'}")
     if not devs:
         return 1
@@ -423,7 +423,7 @@ def _focus_load(args):
         stem = os.path.splitext(os.path.basename(policy_path))[0]
         state_path = os.path.join(STATE_DIR, f"focus-state-{stem}.json")
     if not os.path.exists(policy_path):
-        print(f"❌ 还没有配置：{policy_path}\n   先跑：tvops focus init --grade 3")
+        print(f"❌ 还没有配置：{policy_path}\n   先跑：airtv focus init --grade 3")
         return None, None, None
     try:
         pol = focus_mod.load_policy(policy_path)
@@ -488,7 +488,7 @@ def _focus_init(args) -> int:
     print(f"✅ 已写入 {policy_path}\n   targets: {', '.join(pol['targets']) or '(空)'}"
           f"\n   配额 {pol['daily_budget_minutes']} 分钟/天，每次答题放行 "
           f"{pol['unlock_minutes']} 分钟，每日最多 {pol['max_unlocks_per_day']} 次"
-          f"\n   下一步：tvops focus status")
+          f"\n   下一步：airtv focus status")
     return 0
 
 
@@ -520,7 +520,7 @@ def _focus_lock(args) -> int:
         return 2
     if not args.yes:
         print("将禁用这些应用：\n" + "\n".join("   " + p for p in pol["targets"])
-              + "\n\n加 --yes 执行（可随时 tvops focus reset 恢复）")
+              + "\n\n加 --yes 执行（可随时 airtv focus reset 恢复）")
         return 0
     res = focus_mod.lock(_adb(args), pol, state_path=state_path)
     focus_mod.mark_locked(focus_mod.load_state(state_path), state_path, "manual")
@@ -567,7 +567,7 @@ def _focus_unlock(args) -> int:
             if d.get("explain"):
                 print(f"     {d['explain']}")
     if not passed:
-        print("\n未通过，不放行。再来一次：tvops focus unlock")
+        print("\n未通过，不放行。再来一次：airtv focus unlock")
         return 3
     res = focus_mod.unlock(_adb(args), pol, args.minutes or pol["unlock_minutes"],
                            focus_mod.load_state(state_path), state_path)
@@ -725,8 +725,8 @@ def cmd_focus(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="tvops", description="TVOps — Android TV 治理控制台（无 root · 可计划 · 可验证 · 可还原）")
-    p.add_argument("--version", action="version", version=f"tvops {__version__}")
+        prog="airtv", description="Air-TV — Android TV 治理控制台（无 root · 可计划 · 可验证 · 可还原）")
+    p.add_argument("--version", action="version", version=f"airtv {__version__}")
     p.add_argument("--serial", help="设备序列号或 IP:端口")
     p.add_argument("--adb", dest="adb_path", help="adb 可执行文件路径")
     sub = p.add_subparsers(dest="cmd", required=True)

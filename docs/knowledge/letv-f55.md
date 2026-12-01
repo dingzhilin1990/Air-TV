@@ -118,4 +118,4 @@ adb shell "pm uninstall com.stv.commonservice"
 adb reboot
 ```
 
-或 `tvops restore --last`。
+或 `airtv restore --last`。
