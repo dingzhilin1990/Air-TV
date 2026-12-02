@@ -5,6 +5,7 @@ import time
 from typing import Dict, List, Optional
 
 from .. import recon, sigcheck
+from ..adb import AdbError
 from ..adapters.launcher import GenericLauncher, all_specs, get_spec
 from ..model import Check
 
@@ -78,15 +79,18 @@ def reboot_and_verify(adb, pkg: str, timeout: int = 240, logger=print) -> List[C
     deadline = time.time() + timeout
     booted = False
     while time.time() < deadline:
-        # wait-for-device 是 adb 原生阻塞等待，比"每 8 秒自己试一次"更快也更省
-        adb.wait_for_device(min(20, max(5, int(deadline - time.time()))))
+        # wait-for-device 是 adb 原生阻塞等待，比"每 8 秒自己试一次"更快也更省。
+        # 必须看它返回什么：设备没回来时不能再拿旧的 shell 结果当"已开机"。
+        if not adb.wait_for_device(min(20, max(5, int(deadline - time.time())))):
+            time.sleep(2)
+            continue
         try:
             if adb.shell("getprop sys.boot_completed", 15).strip() == "1":
                 again = uptime(adb)
                 if again >= 0 and (before < 0 or again < before - 5):
                     booted = True
                     break
-        except Exception:
+        except AdbError:
             pass
         time.sleep(3)
 
@@ -162,13 +166,16 @@ def run(adb, key: str, variant: str = "", dry_run: bool = False,
 
     adp = GenericLauncher(spec)
     variant = variant or spec.default_variant()
-    sdk = 0
+    # 读不到设备信息就别往下走：SDK 版本决定选哪个变体，sdk=0 会让后面的
+    # 前置检查用错结论（并且此时还没有任何改动，直接退出最安全）
     try:
         prof = recon.probe(adb)
-        sdk = prof.sdk
         result["device"] = prof.to_dict()
-    except Exception:
-        pass
+        sdk = prof.sdk
+    except Exception as e:                      # noqa: BLE001 - 任何探测失败都不该继续
+        result["error"] = f"读取设备信息失败，已中止（未做任何改动）：{e}"
+        logger("❌ " + result["error"])
+        return result
 
     # 0. 记录原 Home（必须在任何改动前）
     original = current_home(adb)

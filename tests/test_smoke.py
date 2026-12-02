@@ -869,38 +869,85 @@ emulator-5554          no permissions (user in plugdev group)
         self.assertIn("airtv doctor", str(ctx.exception))
 
 
+class TestAdbApiUsage(unittest.TestCase):
+    """静态护栏：凡是 adb.xxx() 调用，xxx 必须是 Adb 上真实存在的方法。
+
+    0.3.0 的 reskin 调了不存在的 ensure_connected()，外面套着
+    `except Exception: continue`，于是 --reboot-verify 从上线起就没成功过，
+    也不报错。这个测试把这类拼写/改名错误挡在 CI。
+    """
+
+    def test_every_adb_call_exists(self):
+        import ast
+        import glob
+        from airtv.adb import Adb
+
+        missing = []
+        for path in glob.glob("airtv/**/*.py", recursive=True):
+            tree = ast.parse(open(path, encoding="utf-8").read(), path)
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                fn = node.func
+                if (isinstance(fn, ast.Attribute) and isinstance(fn.value, ast.Name)
+                        and fn.value.id == "adb" and not hasattr(Adb, fn.attr)):
+                    missing.append(f"{path}:{node.lineno} adb.{fn.attr}()")
+        self.assertEqual(missing, [], "调用了 Adb 上不存在的方法：" + "; ".join(missing))
+
+
+class FakeRebootAdb:
+    """可控的假设备：能模拟"重启成功""根本没重启""设备不回来"。"""
+
+    serial = "fake"
+
+    def __init__(self, comes_back=True, booted=True, uptimes=("100.0 1.0", "10.0 1.0")):
+        self.comes_back = comes_back
+        self.booted = booted
+        self.uptimes = list(uptimes)
+        self.calls = []
+
+    def shell(self, cmd, timeout=None, retry=True):
+        self.calls.append(cmd)
+        if cmd == "reboot":
+            return ""
+        if "boot_completed" in cmd:
+            return "1" if self.booted else "0"
+        if "uptime" in cmd:
+            return self.uptimes.pop(0) if self.uptimes else (self.uptimes and "0.0" or "0.0")
+        return ""
+
+    def wait_for_device(self, timeout=120):
+        self.calls.append("wait-for-device")
+        return self.comes_back
+
+
 class TestReskinRebootVerify(unittest.TestCase):
-    """回归：reboot_and_verify 曾调用不存在的 adb.ensure_connected()，
-    异常被 except Exception 吞掉，导致 --reboot-verify 永远失败。"""
+    """0.3.1 修复：reboot_and_verify 曾调用不存在的 adb.ensure_connected()。"""
 
-    def test_reboot_loop_uses_wait_for_device(self):
+    def _run(self, adb, timeout=3):
         from airtv.workflows import reskin
+        return reskin.reboot_and_verify(adb, "com.demo.launcher", timeout=timeout,
+                                        logger=lambda *_: None)
 
-        class FakeAdb:
-            serial = "x"
-            def __init__(self):
-                self.calls = []
-                self.uptimes = ["100.0 1.0", "10.0 1.0"]
-
-            def shell(self, cmd, timeout=None, retry=True):
-                self.calls.append(cmd)
-                if cmd == "reboot":
-                    return ""
-                if "boot_completed" in cmd:
-                    return "1"
-                if "uptime" in cmd:
-                    return self.uptimes.pop(0) if self.uptimes else "10.0 1.0"
-                return ""
-
-            def wait_for_device(self, timeout=120):
-                self.calls.append("wait-for-device")
-                return True
-
-        adb = FakeAdb()
-        checks = reskin.reboot_and_verify(adb, "com.demo.launcher", timeout=30,
-                                          logger=lambda *_: None)
+    def test_success_uses_wait_for_device(self):
+        adb = FakeRebootAdb()
+        checks = self._run(adb)
         self.assertTrue(checks[0].passed, checks[0].detail)
-        self.assertIn("wait-for-device", adb.calls)
+        self.assertEqual(adb.calls[0], "cat /proc/uptime", "先取基线开机时长")
+        self.assertIn("reboot", adb.calls)
+        self.assertLess(adb.calls.index("reboot"), adb.calls.index("wait-for-device"))
+
+    def test_device_never_returns_fails_without_hanging(self):
+        adb = FakeRebootAdb(comes_back=False)
+        checks = self._run(adb, timeout=3)
+        self.assertFalse(checks[0].passed)
+        self.assertIn("超时", checks[0].detail)
+
+    def test_uptime_not_reset_is_not_success(self):
+        """adb 返回 boot_completed=1 但开机时长没重置 = 根本没重启成功。"""
+        adb = FakeRebootAdb(uptimes=("100.0 1.0", "99.0 1.0"))
+        checks = self._run(adb)
+        self.assertFalse(checks[0].passed, "开机时长没重置，不能算重启成功")
 
 
 if __name__ == "__main__":

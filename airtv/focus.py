@@ -589,8 +589,8 @@ def selftest(adb, policy: Dict, target: str = "", logger=print,
             if chosen in _disabled(adb):
                 adb.shell("pm enable %s" % chosen, 45)
                 logger("  ↩️ 兜底恢复已执行")
-        except Exception:
-            pass
+        except Exception as e:                  # noqa: BLE001 - 兜底不能掩盖原始错误
+            logger(f"  ⚠️ 兜底恢复失败，请手动执行：adb shell pm enable {chosen}（{e}）")
 
     ok = all(c["passed"] for c in checks) and len(checks) >= 5
     log_dir = os.path.dirname(state_path) if state_path else ".airtv"
