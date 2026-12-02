@@ -3,6 +3,29 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.3.1] — 2026-12-02
+
+修 ADB 层的"报错不说人话"，外加一个从没成功过的功能。
+
+### 新增 / 改进
+
+- `adb devices -l` 的**原始状态**（`unauthorized` / `offline` / `no permissions`）不再被丢弃，
+  每种状态给一句可执行提示（`parse_devices` / `describe_state`，纯函数可单测）
+- 设备选择策略改为：指定 serial 就用它；没指定时**只有恰好一台在线**才自动选；
+  多台则要求 `--serial` 并列出；一台没有则给三步排查
+- `doctor` 显示每台设备的状态与建议，不再只列序列号
+- `push` / `pull` 超时 60s → 300s（慢 Wi-Fi 推大 APK 不再假超时）
+
+### 修复
+
+- **`reskin --reboot-verify` 从未成功过**：代码调了不存在的 `adb.ensure_connected()`，
+  异常被 `except Exception` 吞掉，永远判定"超时未见开机完成"。改用
+  `wait_for_device()`（adb 原生 `wait-for-device`），并补回归测试
+
+### 验证
+
+测试 82 → **89**，新增：状态解析、三种失败文案、多设备拒绝、重启复验循环。
+
 ## [0.3.0] — 2026-12-01
 
 项目更名为 **Air-TV**（原名 TVOps）。

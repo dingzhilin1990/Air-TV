@@ -15,7 +15,7 @@ from typing import List, Optional, Tuple
 from . import (__version__, adbguide, dns, focus as focus_mod, focus_web, guard,
                handover, install as installer, netblock, paths, plan as plan_mod,
                recon, restore, sigcheck, verify)
-from .adb import Adb, AdbError
+from .adb import Adb, AdbError, describe_state
 from .apply import apply as apply_plan
 from .risk import Classifier
 from .workflows import reskin as reskin_wf
@@ -50,8 +50,7 @@ def _adb(args) -> Adb:
     serial = (getattr(args, "serial", None) or os.environ.get("AIRTV_SERIAL")
               or _load_state().get("serial"))
     client = Adb(adb_path=getattr(args, "adb_path", None), serial=serial)
-    if not client.ensure():
-        raise AdbError("没有可用设备。先运行 `airtv discover` 或 `airtv connect <电视IP>`。")
+    client.ensure()          # 失败时抛 AdbError，消息里已含原因与下一步
     _save_state({"serial": client.serial})
     return client
 
@@ -330,11 +329,24 @@ def cmd_proxy(args) -> int:
 
 def cmd_doctor(args) -> int:
     client = Adb(adb_path=args.adb_path)
-    devs = client.devices()
-    print(f"Air-TV {__version__}\nPython {sys.version.split()[0]}\nadb: {client.adb_path}"
-          f"\n已连接设备: {', '.join(devs) if devs else '无'}")
+    print(f"Air-TV {__version__}\nPython {sys.version.split()[0]}\nadb: {client.adb_path}")
+    try:
+        detailed = client.detailed_devices()
+    except AdbError as e:
+        print(f"❌ {e}")
+        return 2
+    if detailed:
+        print("设备：")
+        for d in detailed:
+            print("  " + describe_state(d).replace("\n", "\n  "))
+    else:
+        print("设备：无")
+    devs = [d.serial for d in detailed if d.online]
     if not devs:
+        print("  先用 airtv connect <电视IP>，或看 airtv adb-guide")
         return 1
+    if not client.serial:
+        client.serial = devs[0]
     p = recon.probe(client)
     print(f"目标: {p.brand} {p.model} / Android {p.android}")
     if args.ensure_adb:

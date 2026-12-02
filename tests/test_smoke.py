@@ -799,5 +799,109 @@ class TestOutputEncoding(unittest.TestCase):
         self.assertEqual(good.calls, [], "UTF-8 流不该被动")
 
 
+class TestAdbDevices(unittest.TestCase):
+    """设备状态解析与"连不上"的解释（借鉴 XMF 的设备层做法）。"""
+
+    SAMPLE = """* daemon not running; starting now at tcp:5037
+* daemon started successfully
+List of devices attached
+192.168.1.20:5555      device product:le max model:LeTV_F55 device:le max
+192.168.1.21:5555      unauthorized
+192.168.1.22:5555      offline
+emulator-5554          no permissions (user in plugdev group)
+"""
+
+    def test_parse_keeps_raw_state(self):
+        from airtv.adb import parse_devices
+        ds = parse_devices(self.SAMPLE)
+        self.assertEqual([d.state for d in ds],
+                         ["device", "unauthorized", "offline", "no permissions"])
+        self.assertEqual(ds[0].model, "LeTV_F55")
+        self.assertTrue(ds[0].online)
+        self.assertFalse(ds[1].online)
+
+    def test_advice_is_actionable(self):
+        from airtv.adb import parse_devices, describe_state
+        ds = parse_devices(self.SAMPLE)
+        self.assertIn("允许", describe_state(ds[1]))
+        self.assertIn("kill-server", describe_state(ds[2]))
+
+    def _fake(self, text, serial=None):
+        from airtv.adb import Adb, AdbError
+
+        class Fake(Adb):
+            def __init__(self):
+                super().__init__(adb_path="adb", serial=serial)
+                self.text = text
+
+            def _text(self, args, timeout=None):
+                return self.text
+
+            def connect(self, host, port=5555, timeout=12):
+                raise AdbError("连不上")
+
+        return Fake()
+
+    def test_single_online_is_picked(self):
+        a = self._fake(self.SAMPLE)
+        self.assertTrue(a.ensure())
+        self.assertEqual(a.serial, "192.168.1.20:5555")
+
+    def test_multiple_online_requires_serial(self):
+        from airtv.adb import AdbError
+        text = ("List of devices attached\n"
+                "192.168.1.20:5555 device\n192.168.1.21:5555 device\n")
+        with self.assertRaises(AdbError) as ctx:
+            self._fake(text).ensure()
+        self.assertIn("多台", str(ctx.exception))
+
+    def test_unauthorized_target_explains(self):
+        from airtv.adb import AdbError
+        with self.assertRaises(AdbError) as ctx:
+            self._fake(self.SAMPLE, serial="192.168.1.21:5555").ensure()
+        self.assertIn("允许", str(ctx.exception))
+
+    def test_none_online_gives_steps(self):
+        from airtv.adb import AdbError
+        text = "List of devices attached\n192.168.1.22:5555 offline\n"
+        with self.assertRaises(AdbError) as ctx:
+            self._fake(text).ensure()
+        self.assertIn("airtv doctor", str(ctx.exception))
+
+
+class TestReskinRebootVerify(unittest.TestCase):
+    """回归：reboot_and_verify 曾调用不存在的 adb.ensure_connected()，
+    异常被 except Exception 吞掉，导致 --reboot-verify 永远失败。"""
+
+    def test_reboot_loop_uses_wait_for_device(self):
+        from airtv.workflows import reskin
+
+        class FakeAdb:
+            serial = "x"
+            def __init__(self):
+                self.calls = []
+                self.uptimes = ["100.0 1.0", "10.0 1.0"]
+
+            def shell(self, cmd, timeout=None, retry=True):
+                self.calls.append(cmd)
+                if cmd == "reboot":
+                    return ""
+                if "boot_completed" in cmd:
+                    return "1"
+                if "uptime" in cmd:
+                    return self.uptimes.pop(0) if self.uptimes else "10.0 1.0"
+                return ""
+
+            def wait_for_device(self, timeout=120):
+                self.calls.append("wait-for-device")
+                return True
+
+        adb = FakeAdb()
+        checks = reskin.reboot_and_verify(adb, "com.demo.launcher", timeout=30,
+                                          logger=lambda *_: None)
+        self.assertTrue(checks[0].passed, checks[0].detail)
+        self.assertIn("wait-for-device", adb.calls)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

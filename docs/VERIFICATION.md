@@ -58,6 +58,7 @@
 | `focus` | 时段判定（含跨零点）、配额/解锁次数/放行期优先级、跨天重置、按年级抽题不重复、判分、密码哈希、策略校验（硬禁包/重叠/非法时间）、题库校验 |
 | `focus_web` | 真起 HTTP 服务：无 token 返回 403、带 token 出首页、POST /start 跳转到第 1 题 |
 | `reskin.preflight` | 厂商 HOME 风险识别（创维/酷开、TCL、小米），纯 Android 机型不误报 |
+| `adb` 设备层 | `devices -l` 状态解析（device/unauthorized/offline/no permissions）、三种失败文案、多设备拒绝、重启复验循环（假 adb） |
 
 **打包与安装（2026-12-01 实测）**：`python -m pip wheel .` 产出
 `airtv-0.2.0-py3-none-any.whl`；在干净 venv 里 `pip install` 后，从**任意目录**

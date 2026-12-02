@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import time
+from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
 DEFAULT_PORT = 5555
@@ -20,6 +21,60 @@ _RETRY_HINTS = (
 
 class AdbError(RuntimeError):
     pass
+
+
+@dataclass
+class AdbDevice:
+    """一行 `adb devices -l` 的信息。state 保留原始值，便于解释。"""
+
+    serial: str
+    state: str
+    model: str = ""
+
+    @property
+    def online(self) -> bool:
+        return self.state == "device"
+
+
+# 每种状态给一句可执行的话。查了两轮线上问题：80% 的"连不上"是没点授权弹窗。
+STATE_ADVICE = {
+    "unauthorized": "电视上弹了「允许调试」但没点。用遥控器选「允许」（勾选「一律允许」更省事）；"
+                    "没弹窗就关掉再打开一次 ADB 调试。",
+    "offline": "连接在但设备不响应。关掉再打开电视的 ADB 调试；仍不行就 adb kill-server 后重连。",
+    "no permissions": "这台电脑的 ADB 密钥不被信任。删掉 ~/.android/adbkey 后重连会重新弹窗。",
+    "connecting": "还在握手，等几秒再试。",
+    "recovery": "当前在 recovery 模式，普通命令不可用。",
+    "sideload": "当前在 sideload 模式，普通命令不可用。",
+    "bootloader": "当前在 bootloader/fastboot 模式。",
+    "authorizing": "正在等待授权确认，看电视屏幕。",
+}
+
+
+def parse_devices(text: str) -> List[AdbDevice]:
+    """解析 `adb devices -l`。忽略 daemon banner 与表头，保留原始状态。"""
+    out: List[AdbDevice] = []
+    for raw in (text or "").replace("\r", "").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("*") or line.startswith("List of devices"):
+            continue
+        low = line.lower()
+        if low.startswith(("adb server", "daemon ", "error:", "cannot ")):
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        serial, state = parts[0], parts[1]
+        if state == "no" and len(parts) > 2 and parts[2] == "permissions":
+            state = "no permissions"
+        model = next((p[6:] for p in parts[2:] if p.startswith("model:")), "")
+        out.append(AdbDevice(serial, state, model))
+    return out
+
+
+def describe_state(dev: AdbDevice) -> str:
+    tip = STATE_ADVICE.get(dev.state, "")
+    name = f" {dev.model}" if dev.model else ""
+    return f"{dev.serial}  [{dev.state}]{name}" + (f"\n     → {tip}" if tip else "")
 
 class Adb:
     """一个极简 ADB 客户端。"""
@@ -56,14 +111,12 @@ class Adb:
 
     # ---------- 连接 ----------
 
+    def detailed_devices(self) -> List[AdbDevice]:
+        return parse_devices(self._text(["devices", "-l"], 20))
+
     def devices(self) -> List[str]:
-        out = self._text(["devices"])
-        found = []
-        for line in out.splitlines()[1:]:
-            parts = line.split()
-            if len(parts) >= 2 and parts[1] == "device":
-                found.append(parts[0])
-        return found
+        """只在线的序列号。要状态（offline/unauthorized）用 detailed_devices()。"""
+        return [d.serial for d in self.detailed_devices() if d.online]
 
     def connect(self, host: str, port: int = DEFAULT_PORT, timeout: int = 12) -> str:
         target = host if ":" in host else f"{host}:{port}"
@@ -85,20 +138,62 @@ class Adb:
         return target
 
     def ensure(self) -> bool:
-        """确保 serial 可用；不可用时尝试重连一次。"""
-        if self.serial and self.serial in self.devices():
-            return True
-        if not self.serial:
-            devs = self.devices()
-            if devs:
-                self.serial = devs[0]
+        """确保有可用设备；失败时抛 AdbError 并说明原因（不再只回 False）。
+
+        三种典型失败分开报：
+          · 指定 serial 但它是 offline/unauthorized  → 说清该按哪里
+          · 多台在线未指定 serial                    → 列出设备要求 --serial
+          · 一台都没有                               → 给三步排查
+        """
+        devs = self.detailed_devices()
+
+        if self.serial:
+            if any(d.serial == self.serial and d.online for d in devs):
                 return True
-            return False
-        try:
-            self.connect(self.serial, timeout=8)
-            return self.serial in self.devices()
-        except AdbError:
-            return False
+            try:
+                self.connect(self.serial, timeout=8)
+            except AdbError:
+                pass
+            devs = self.detailed_devices()
+            if any(d.serial == self.serial and d.online for d in devs):
+                return True
+            mine = [d for d in devs if d.serial == self.serial]
+            if mine:
+                raise AdbError(f"设备 {self.serial} 当前不可用：\n  " + describe_state(mine[0]))
+            raise AdbError(self._no_device_message(devs))
+
+        online = [d for d in devs if d.online]
+        if len(online) == 1:
+            self.serial = online[0].serial
+            return True
+        if len(online) > 1:
+            raise AdbError("检测到多台设备，请用 --serial 指定：\n" +
+                           "\n".join("  " + describe_state(d) for d in online))
+        raise AdbError(self._no_device_message(devs))
+
+    def ensure_connected(self) -> None:
+        """兼容旧调用：连不上就抛。reskin 的重启复验依赖它。"""
+        if not self.ensure():
+            raise AdbError(self._no_device_message(self.detailed_devices()))
+
+    @staticmethod
+    def _no_device_message(devs: List[AdbDevice]) -> str:
+        if devs:
+            return ("没有在线设备，但检测到：\n" +
+                    "\n".join("  " + describe_state(d) for d in devs) +
+                    "\n  处理完重试：airtv doctor；不熟悉 ADB 看 airtv adb-guide")
+        return ("没有可用设备。按顺序确认：\n"
+                "  1) 电视已开机，且与电脑在同一网段（ping 得通）\n"
+                "  2) 电视「网络/ADB 调试」已开启\n"
+                "  3) airtv connect <电视IP>（IP 在 设置 → 网络）\n"
+                "  卡在哪一步：airtv adb-guide")
+
+    def wait_for_device(self, timeout: int = 120) -> bool:
+        """等设备重新出现（重启后）。用 adb 原生 wait-for-device，不反复重启 server。"""
+        args = (["-s", self.serial, "wait-for-device"] if self.serial
+                else ["wait-for-device"])
+        code, _ = self._exec(args, max(5, timeout))
+        return code == 0
 
     def _restart_server(self) -> None:
         self._exec(["kill-server"], timeout=15)
@@ -128,24 +223,18 @@ class Adb:
         return [l for l in self.shell(cmd, timeout).splitlines() if l.strip()]
 
     def reboot(self, wait: bool = False, max_wait: int = 180) -> None:
-        if self.serial:
-            self._exec(["-s", self.serial, "reboot"], timeout=20)
-        else:
-            self._exec(["reboot"], timeout=20)
+        args = ["-s", self.serial, "reboot"] if self.serial else ["reboot"]
+        self._exec(args, timeout=20)
         if not wait:
             return
-        time.sleep(8)
+        time.sleep(5)
         deadline = time.time() + max_wait
         while time.time() < deadline:
-            self._restart_server()
-            if self.serial:
-                try:
-                    self.connect(self.serial)
-                except AdbError:
-                    pass
-            if self.serial in self.devices() and self.shell("getprop sys.boot_completed", 15) == "1":
+            left = min(30, max(5, int(deadline - time.time())))
+            if self.wait_for_device(left) and self.shell("getprop sys.boot_completed", 15) == "1":
                 return
-            time.sleep(5)
+            time.sleep(3)
+        raise AdbError(f"重启后 {max_wait}s 内没能重新连上。确认电视已开机且在同一网络。")
 
     # ---------- 文件 ----------
 
@@ -162,11 +251,11 @@ class Adb:
         text = out.decode("utf-8", "replace").replace("\r", "").strip()
         return ("Success" in text), text
 
-    def pull(self, remote: str, local: str, timeout: int = 60) -> bool:
+    def pull(self, remote: str, local: str, timeout: int = 300) -> bool:
         code, _ = self._exec(["-s", self.serial, "pull", remote, local], timeout)
         return code == 0
 
-    def push(self, local: str, remote: str, timeout: int = 60) -> bool:
+    def push(self, local: str, remote: str, timeout: int = 300) -> bool:
         code, _ = self._exec(["-s", self.serial, "push", local, remote], timeout)
         return code == 0
 

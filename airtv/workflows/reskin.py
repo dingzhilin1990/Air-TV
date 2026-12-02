@@ -78,16 +78,17 @@ def reboot_and_verify(adb, pkg: str, timeout: int = 240, logger=print) -> List[C
     deadline = time.time() + timeout
     booted = False
     while time.time() < deadline:
-        time.sleep(8)
+        # wait-for-device 是 adb 原生阻塞等待，比"每 8 秒自己试一次"更快也更省
+        adb.wait_for_device(min(20, max(5, int(deadline - time.time()))))
         try:
-            adb.ensure_connected()
             if adb.shell("getprop sys.boot_completed", 15).strip() == "1":
                 again = uptime(adb)
                 if again >= 0 and (before < 0 or again < before - 5):
                     booted = True
                     break
         except Exception:
-            continue
+            pass
+        time.sleep(3)
 
     checks: List[Check] = [
         Check(name="重启完成", passed=booted,
