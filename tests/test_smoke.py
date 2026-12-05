@@ -975,5 +975,22 @@ class TestScreencapNoise(unittest.TestCase):
         self.assertIsNone(self._fake(b"\x89PNG...", code=1).screencap())
 
 
+class TestDisableBlockedFirmware(unittest.TestCase):
+    """MIUI 电视禁止 adb 改组件状态，报错要能指向原因而不是让人反复重试。"""
+
+    def test_security_exception_message(self):
+        from airtv.apply import _disable_user0
+
+        class Fake:
+            def shell(self, cmd, timeout=None, retry=True):
+                return ("Error: java.lang.SecurityException: Permission Denial: "
+                        "attempt to change component state from pid=1, uid=2000")
+
+        status, msg = _disable_user0(Fake(), "com.demo.app")
+        self.assertEqual(status, "fail")
+        self.assertIn("禁止", msg)
+        self.assertIn("install-existing", msg, "要提示 uninstall 在 Android 6 不可回滚")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

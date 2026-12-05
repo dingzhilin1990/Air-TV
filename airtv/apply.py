@@ -74,10 +74,13 @@ def _disable_user0(adb: Adb, pkg: str) -> tuple:
     status = parse_disable_result(out)
     msg = _first_line(out)
     low = out.lower()
-    if status == "fail" and ("securityexception" in low
-                             or "cannot disable" in low
-                             or "protected" in low):
-        msg += "（系统保护，需人工判断，或改用 --action uninstall）"
+    if status == "fail" and "change component state" in low:
+        msg += ("（该固件禁止 adb 改组件状态，shell 无 CHANGE_COMPONENT_ENABLED_STATE —— "
+                "MIUI 电视常见。禁用不可用；--action uninstall 在 Android 6 上无法用 "
+                "install-existing 回滚，慎用）")
+    elif status == "fail" and ("securityexception" in low
+                               or "cannot disable" in low or "protected" in low):
+        msg += "（系统保护，需人工判断）"
     return status, msg
 
 def _enable_user0(adb: Adb, pkg: str) -> str:

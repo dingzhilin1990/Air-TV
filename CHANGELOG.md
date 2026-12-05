@@ -3,6 +3,23 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.3.4] — 2026-12-05
+
+小米电视 4A 真机：禁用被固件拒绝，把结论固化下来。
+
+### 改进
+
+- `apply` 识别 `attempt to change component state` 时给出**原因级**提示
+  （MIUI 摘掉了 shell 的 `CHANGE_COMPONENT_ENABLED_STATE`；并提醒 `--action uninstall`
+  在 Android 6 上无法用 `install-existing` 回滚）
+- `profiles/xiaomi-mitv4a.json` 增加 `disable_blocked` 与 `device_note`
+- 新增 `docs/knowledge/xiaomi-mitv4a-ansm0.md`（三条实测结论 + 为什么不做 uninstall）
+
+### 实测
+
+该机 `pm disable-user` / `pm disable` / `pm hide` 全部被 `SecurityException` 拒绝，
+**未做任何改动**；健康分保持 85。测试 95 → 96。
+
 ## [0.3.3] — 2026-12-05
 
 真机验证（小米电视 4A / Android 6.0.1）暴露的问题。
