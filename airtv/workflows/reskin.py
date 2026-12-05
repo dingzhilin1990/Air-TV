@@ -9,6 +9,19 @@ from ..adb import AdbError
 from ..adapters.launcher import GenericLauncher, all_specs, get_spec
 from ..model import Check
 
+def home_capable(adb) -> bool:
+    """这台机器能不能程序化设置默认 Home。
+
+    Android 6 的 MIUI 电视上没有 `cmd` 命令（只有 `pm`），
+    `cmd package set-home-activity` 不可用 → reskin 装完也切不过去。
+    提前判断，比装完再失败强。
+    """
+    out = adb.shell(
+        "cmd package resolve-activity --brief -a android.intent.action.MAIN "
+        "-c android.intent.category.HOME 2>&1", 20)
+    return "not found" not in (out or "").lower()
+
+
 def current_home(adb) -> str:
     """当前默认 Home 的组件名。取不到返回空。"""
     out = adb.shell(
@@ -157,6 +170,11 @@ def run(adb, key: str, variant: str = "", dry_run: bool = False,
     spec = get_spec(key)
     if not spec:
         result["error"] = "注册表里没有 %s。先运行 airtv reskin list" % key
+        logger("❌ " + result["error"])
+        return result
+    if not home_capable(adb):
+        result["error"] = ("本机没有 cmd 命令（Android 6 常见），无法设置/恢复默认桌面。"
+                           "reskin 需要 cmd package set-home-activity，已中止，未做任何改动。")
         logger("❌ " + result["error"])
         return result
     if spec.type != "launcher":

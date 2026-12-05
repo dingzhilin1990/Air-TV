@@ -992,5 +992,43 @@ class TestDisableBlockedFirmware(unittest.TestCase):
         self.assertIn("install-existing", msg, "要提示 uninstall 在 Android 6 不可回滚")
 
 
+class TestHomeCapable(unittest.TestCase):
+    """Android 6 的 MIUI 电视没有 cmd 命令，reskin 装完也切不过去——
+    必须提前拒绝，而不是装完才发现。"""
+
+    def test_detects_missing_cmd(self):
+        from airtv.workflows import reskin
+
+        class Fake:
+            def shell(self, cmd, timeout=None, retry=True):
+                return "/system/bin/sh: cmd: not found"
+
+        self.assertFalse(reskin.home_capable(Fake()))
+
+    def test_reskin_aborts_before_touching_device(self):
+        from airtv.workflows import reskin
+
+        class Fake:
+            serial = "x"
+            def shell(self, cmd, timeout=None, retry=True):
+                if "cmd " in cmd:
+                    return "/system/bin/sh: cmd: not found"
+                raise AssertionError("不该走到这一步：" + cmd)
+
+        res = reskin.run(Fake(), "aerial", logger=lambda *_: None)
+        self.assertFalse(res["ok"])
+        self.assertIn("cmd", res["error"])
+        self.assertEqual(res["steps"], [], "中止前不应有任何步骤")
+
+    def test_cmd_available_passes(self):
+        from airtv.workflows import reskin
+
+        class Fake:
+            def shell(self, cmd, timeout=None, retry=True):
+                return "com.mitv.tvhome/com.mitv.tvhome.MainActivityUserMode"
+
+        self.assertTrue(reskin.home_capable(Fake()))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

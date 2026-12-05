@@ -3,6 +3,19 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.3.6] — 2026-12-05
+
+小米电视 4A 整体状态检查中发现：**该机没有 `cmd` 命令**（Android 6 MIUI 只有 `pm`）。
+
+### 改进
+
+- `reskin` 新增 `home_capable()` 预检：检测 `cmd` 是否可用，
+  不可用则**在做任何改动前**中止并说明原因（此前会装完桌面才发现切不过去）
+- 机型档案修正：屏保实际是 `com.xiaomi.tv.gallery`（相册屏保），不是 `com.mitv.screensaver`
+- 记录该机不可用的能力：`set-home-activity`、`install-existing`
+
+测试 96 → 99。
+
 ## [0.3.5] — 2026-12-05
 
 小米电视 4A 完成"卸载 → 装回"闭环实测，修正 0.3.4 的结论。

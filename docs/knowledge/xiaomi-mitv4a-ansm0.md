@@ -66,8 +66,10 @@ version  → versionCode=3 / 1.0                                       # 未变
 - **截图噪声**：`screencap -p` 输出前多打 `argc: 2`。0.3.3 已修（查找 PNG 签名而非首 4 字节）。
 - **无默认网关**：只能访问局域网；广告/推荐大概率拉不到数据，
   改 DNS/代理去广告在这台机器上也无效（没有出口）。
-- 屏保指向 `com.android.deskclock` 且 `screensaver_enabled=0`，
-  `com.mitv.screensaver` 当前未被使用。
+- 屏保实际是 **`com.xiaomi.tv.gallery/.view.ScreenSaverActivity`**（相册屏保），
+  不是 `com.mitv.screensaver`；`screensaver_enabled=0` 说明系统开关关闭但相册仍会拉起。
+- **没有 `cmd` 命令**（`/system/bin/sh: cmd: not found`），只有 `pm`。
+  影响：`set-home-activity`、`install-existing` 全部不可用。
 
 ## 6. 一句话
 
