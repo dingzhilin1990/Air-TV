@@ -13,67 +13,63 @@
 | 健康分 | 85/100 |
 | 网络 | **无默认网关**（`/proc/net/route` 只有 on-link 路由） |
 
-## 2. 三条必须记住的实测结论
-
-### ① 这台机器**不允许 adb 禁用组件**
-
-三种写法都试过，全部被拒：
+## 2. 禁用被固件拒绝（不可绕过）
 
 ```
-pm disable-user --user 0 <pkg>   → SecurityException: attempt to change component state
-pm disable <pkg>                 → SecurityException: attempt to change component state
-pm hide <pkg>                    → SecurityException: Neither user 2000 nor current process has MANAGE_USERS
+pm disable-user --user 0 <pkg>  → SecurityException: attempt to change component state
+pm disable <pkg>                → 同上
+pm hide <pkg>                   → Neither user 2000 nor current process has MANAGE_USERS
 ```
 
-原因：MIUI 电视固件把 `CHANGE_COMPONENT_ENABLED_STATE` 从 shell（uid 2000）里摘掉了。
-**不是我们参数写错，重试无用。**
+MIUI 把 `CHANGE_COMPONENT_ENABLED_STATE` 从 shell（uid 2000）里摘掉了。
+**这是参数改不动的**，重试无意义。
 
-结论：这台电视在无 root 前提下**只能读，不能禁**。
+## 3. 但"卸载 → 装回"闭环成立（2026-12-05 实测）
 
-### ② `--action uninstall` 在这台机器上不可回滚
+拿 `com.xiaomi.statistic`（`/system/vendor/app/MiTVStat`）做了完整实验：
 
-Android 6 没有 `cmd package install-existing`（N 才加）。用 `pm uninstall --user 0` 卸掉后，
-系统包理论上还能用 `pm install -r /system/...apk` 装回，但：
+| 步骤 | 命令 | 结果 |
+|---|---|---|
+| 0 备份 | `adb pull /system/vendor/app/MiTVStat/MiTVStat.apk` | 883,737 B，sha256 `c8107bb0…` |
+| 1 卸载 | `pm uninstall --user 0 com.xiaomi.statistic` | **Success**，用户 0 下消失，进程被杀 |
+| 2 装回 | `pm install -r --user 0 /system/vendor/app/MiTVStat/MiTVStat.apk` | **Success**，但变成 `UPDATED_SYSTEM_APP`（多一份 `/data/app` 副本） |
+| 3 清副本 | `pm uninstall com.xiaomi.statistic` | **Success**，回到纯系统版 |
 
-- `/data/app` 的包（商城/游戏/音乐/日历/小米视频）APK 会被真正删除；
-- 装回后签名、数据、权限都不一定复原。
+结束时核对：
 
-所以**没有执行**。我们的底线是"一条命令回滚"，做不到就不动。
+```
+pm path  → /system/vendor/app/MiTVStat/MiTVStat.apk
+flags    → [ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]   # 与实验前逐字相同
+version  → versionCode=3 / 1.0                                       # 未变
+健康分   → 85/100                                                    # 未变
+```
 
-### ③ 截图前有噪声
+`pm install-existing` 在这台机器上**不存在**（Android 6 没有该命令），所以恢复必须走
+"系统 APK 重装 + 清 update" 两步。
 
-`screencap -p` 在输出 PNG 前会多打一行 `argc: 2`。这是 0.3.3 修复的：
-改为在输出里查找 PNG 签名，而不是只认首 4 字节。
+## 4. 边界：什么样的包能这么办
 
-## 3. 顺带发现
+| 包位置 | 卸载可逆性 | 做法 |
+|---|---|---|
+| `/system`、`/system/vendor` | ✅ 可闭环 | 卸载 → 用系统 APK 重装 → 清 update（本机已验证） |
+| 仅 `/data/app`（应用商店装的） | ⚠️ 需先备份 | 先 `adb pull` APK，卸载后用备份装回；装回后是用户应用，签名相同、数据会丢 |
 
-- 该机**没有默认网关**，只能访问局域网。广告/推荐大概率拉不到数据，
-  但也意味着"改 DNS 去广告"在这台机器上同样无效（没有出口）。
-- 屏保指向 `com.android.deskclock`，且 `screensaver_enabled=0`，
-  `com.mitv.screensaver`（priv-app TVSmartScreenSaver）当前未被使用。
+本机的 10 个绿灯里：
 
-## 4. 能做什么
+- **系统分区（可闭环）**：`com.miui.tv.analytics`、`com.xiaomi.statistic`、
+  `com.xiaomi.mitv.tvpush.tvpushservice`、`com.mitv.videoplayer`
+- **仅 /data/app（需备份）**：`com.mitv.shoplugin`、`com.xiaomi.gamecenter.sdk.service.mibox`、
+  `com.xiaomi.mimusic2`、`com.xiaomi.mitv.calendar`、`com.mitv.mivideoplayer`
 
-| 能力 | 状态 |
-|---|---|
-| 读取设备信息 / 扫描分级 | ✅ |
-| 健康检查（含截图、崩溃、桌面存活） | ✅ |
-| 快照（本地基线） | ✅ |
-| 禁用/清理 | ❌ 固件拒绝 |
-| 换桌面 | 未试（`pm set-home-activity` Android 6 无此命令，需走 `am start -a MAIN -c HOME`） |
-| 代理/DNS 去广告 | ❌ 无默认网关，没有出口可拦 |
+## 5. 其他实测
 
-## 5. 如果一定要清理
-
-只有两条路，代价都写在后面：
-
-1. **刷开发版固件 / 开 root** —— 能拿到 `CHANGE_COMPONENT_ENABLED_STATE`，
-   但破坏 OTA 与保修，且与本项目"不刷机"的定位冲突。
-2. **接受不可逆**：`pm uninstall --user 0` 只挑 `/system` 下的包
-   （`analytics` / `statistic` / `tvpush` / `videoplayer`），
-   装回靠 `pm install -r <系统路径>`。**我不建议，且需要你明确同意。**
+- **截图噪声**：`screencap -p` 输出前多打 `argc: 2`。0.3.3 已修（查找 PNG 签名而非首 4 字节）。
+- **无默认网关**：只能访问局域网；广告/推荐大概率拉不到数据，
+  改 DNS/代理去广告在这台机器上也无效（没有出口）。
+- 屏保指向 `com.android.deskclock` 且 `screensaver_enabled=0`，
+  `com.mitv.screensaver` 当前未被使用。
 
 ## 6. 一句话
 
-**这台电视是"只读设备"。** 工具能看清它、能给它做体检，但改不动它——
-这不是我们的 bug，是 MIUI 的权限设计。把这条写进档案，比反复重试有价值。
+**这台电视禁不了（disable 被拒），但可以"卸了再装回来"，且能回到原封状态。**
+结论来自实测，不是推断——三步命令和每步输出都记在上面。
