@@ -45,5 +45,6 @@
   },
   "dns_profile": "xiaomi",
   "disable_blocked": true,
-  "device_note": "真机 MiTV4-ANSM0 / Android 6.0.1 / 固件 22.10.20.3354：pm disable-user、pm disable、pm hide 均被 SecurityException 拒绝（shell uid 2000 无 MANAGE_USERS / CHANGE_COMPONENT_ENABLED_STATE）；该机无默认网关（仅 on-link 路由）；screencap 前会多打 'argc: N'。"
+  "device_note": "真机 MiTV4-ANSM0 / Android 6.0.1 / 固件 22.10.20.3354：pm disable-user / disable / hide 全部被 SecurityException 拒绝；但 /system 下包可闭环：uninstall --user 0 → pm install -r 系统APK → pm uninstall 清 update，实测回到原封（flags/version/健康分不变）；Android 6 无 install-existing；无默认网关；screencap 前多打 'argc: N'。",
+  "uninstall_reversible": true
 }

@@ -58,7 +58,8 @@
 | `focus` | 时段判定（含跨零点）、配额/解锁次数/放行期优先级、跨天重置、按年级抽题不重复、判分、密码哈希、策略校验（硬禁包/重叠/非法时间）、题库校验 |
 | `focus_web` | 真起 HTTP 服务：无 token 返回 403、带 token 出首页、POST /start 跳转到第 1 题 |
 | `reskin.preflight` | 厂商 HOME 风险识别（创维/酷开、TCL、小米），纯 Android 机型不误报 |
-| 小米电视 4A（MiTV4-ANSM0 / Android 6） | 真机：ADB 授权、扫描 74 包、verify 85 分、截图修复生效；**禁用被固件拒绝**（详见 `docs/knowledge/xiaomi-mitv4a-ansm0.md`） |
+| 小米电视 4A（MiTV4-ANSM0 / Android 6） | 真机：ADB 授权、扫描 74 包、verify 85 分、截图修复生效；**禁用被固件拒绝**；
+`statistic` 完成卸载→装回→清 update 闭环，终点 flags/version/健康分与实验前一致（详见 `docs/knowledge/xiaomi-mitv4a-ansm0.md`） |
 | `adb` 设备层 | `devices -l` 状态解析（device/unauthorized/offline/no permissions）、三种失败文案、多设备拒绝、重启复验循环（假 adb） |
 
 **打包与安装（2026-12-01 实测）**：`python -m pip wheel .` 产出

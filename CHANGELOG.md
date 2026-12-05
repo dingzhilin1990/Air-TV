@@ -3,6 +3,23 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.3.5] — 2026-12-05
+
+小米电视 4A 完成"卸载 → 装回"闭环实测，修正 0.3.4 的结论。
+
+### 实测结论
+
+- `pm disable-user` / `disable` / `hide` 都被固件拒绝（不变）
+- **但 `/system` 下的包可闭环清理**：`uninstall --user 0` → `pm install -r <系统APK>`
+  → `pm uninstall`（清 update）。终点 `flags` / `versionCode` / 健康分与实验前逐字相同
+- Android 6 没有 `install-existing`，恢复必须走系统 APK 重装
+- 仅 `/data/app` 的包需先 `adb pull` 备份 APK，装回后为用户应用（签名相同、数据丢失）
+
+### 文档
+
+- 重写 `docs/knowledge/xiaomi-mitv4a-ansm0.md`：三步命令与每步输出、可逆边界表
+- `profiles/xiaomi-mitv4a.json` 增加 `uninstall_reversible: true`
+
 ## [0.3.4] — 2026-12-05
 
 小米电视 4A 真机：禁用被固件拒绝，把结论固化下来。
