@@ -73,3 +73,30 @@ version  → versionCode=3 / 1.0                                       # 未变
 
 **这台电视禁不了（disable 被拒），但可以"卸了再装回来"，且能回到原封状态。**
 结论来自实测，不是推断——三步命令和每步输出都记在上面。
+
+## 7. 操作记录（2026-12-05）
+
+| 时间 | 操作 | 结果 |
+|---|---|---|
+| 16:48 | 快照 `.airtv/snapshot-20261205-164835-…json` | ✅ |
+| 16:52 | `pm disable-user` ×6 | ❌ 固件拒绝，0 改动 |
+| 16:57 | `statistic` 卸载→装回→清 update | ✅ 回到原封 |
+| 17:03 | `com.miui.tv.analytics` + `com.xiaomi.mitv.tvpush.tvpushservice` 卸载 | ✅ 2/2，健康分 85 不变 |
+
+APK 备份（在 `.airtv/backup/`，已 gitignore）：
+
+```
+MiTVStat.apk            883,737 B  sha256 c8107bb0…
+MiTVBiAnalytics.apk   5,657,907 B  sha256 fa76cab0…
+TVPushService.apk       685,274 B  sha256 9a29d42d…
+```
+
+装回命令（任选其一）：
+
+```bash
+airtv restore --last --snapshot .airtv/snapshot-20261205-164835-xiaomi-mitv4-ans.json
+# 或单包手工：pm install -r --user 0 /system/app/MiTVBiAnalytics/MiTVBiAnalytics.apk
+```
+
+下一步（待观察 1-2 天）：`com.mitv.videoplayer`（预告播放会失效）。
+仅 `/data/app` 的 4 个包需先备份 APK 再动。
