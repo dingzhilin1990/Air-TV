@@ -950,5 +950,30 @@ class TestReskinRebootVerify(unittest.TestCase):
         self.assertFalse(checks[0].passed, "开机时长没重置，不能算重启成功")
 
 
+class TestScreencapNoise(unittest.TestCase):
+    """小米电视 Android 6 会在 PNG 前打 "argc: 2"，只认首 4 字节会误判黑屏。"""
+
+    def _fake(self, payload, code=0):
+        from airtv.adb import Adb
+
+        class Fake(Adb):
+            def _exec(self, args, timeout=None, binary=False):
+                return code, payload
+
+        return Fake(adb_path="adb", serial="x")
+
+    def test_strips_leading_noise(self):
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 30000
+        got = self._fake(b"argc: 2 \n" + png).screencap()
+        self.assertTrue(got.startswith(b"\x89PNG"))
+        self.assertEqual(len(got), len(png))
+
+    def test_no_png_returns_none(self):
+        self.assertIsNone(self._fake(b"error: no display").screencap())
+
+    def test_failed_exit_returns_none(self):
+        self.assertIsNone(self._fake(b"\x89PNG...", code=1).screencap())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

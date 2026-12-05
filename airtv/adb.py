@@ -263,9 +263,11 @@ class Adb:
         """返回 PNG 字节；失败返回 None。"""
         args = ["-s", self.serial, "exec-out", "screencap", "-p"] if self.serial else ["exec-out", "screencap", "-p"]
         code, out = self._exec(args, timeout, binary=True)
-        if code == 0 and out[:4] == b"\x89PNG":
-            return out
-        return None
+        if code != 0 or not out:
+            return None
+        # 部分固件（小米电视 Android 6）会在 PNG 前打 "argc: 2"，不能只看首 4 字节
+        idx = out.find(b"\x89PNG")
+        return out[idx:] if idx >= 0 else None
 
     # ---------- 便捷 ----------
 

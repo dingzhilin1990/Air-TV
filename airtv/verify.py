@@ -87,11 +87,16 @@ def run(adb: Adb, launcher_pkg: str = "", screenshot: bool = True) -> HealthRepo
     m = re.search(r"via\s+(\d+\.\d+\.\d+\.\d+)", route)
     if m:
         gw = m.group(1)
+    if not gw:
+        # 有些电视只有 on-link 路由（静态 IP 没填网关），这不是识别失败
+        detail = "未配置默认路由（可能是静态 IP 且没填网关）"
+    else:
+        detail = f"gateway={gw}"
     ping = adb.shell(f"ping -c 1 -W 1 {gw}", 15) if gw else ""
     reachable = ("1 received" in ping) or ("1 packets received" in ping) or ("ttl=" in ping.lower())
     checks.append(Check(
         "网络连通", reachable,
-        f"gateway={gw or '未识别'}",
+        detail,
         hard=False,
         fix="检查电视 Wi-Fi/网线；若改过代理或 DNS，先恢复自动获取",
     ))
