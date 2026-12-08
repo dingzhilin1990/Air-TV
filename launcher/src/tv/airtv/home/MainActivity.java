@@ -98,6 +98,7 @@ public class MainActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(56), dp(36), dp(56), dp(28));
+        root.addView(new Backdrop(this), new android.widget.FrameLayout.LayoutParams(-1, -1));
         root.addView(col, new android.widget.FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout head = new LinearLayout(this);
@@ -120,7 +121,20 @@ public class MainActivity extends Activity {
         date.setPadding(0, dp(2), 0, 0);
 
         left.addView(clock);
-        left.addView(date);
+
+        LinearLayout dateRow = new LinearLayout(this);
+        dateRow.setOrientation(LinearLayout.HORIZONTAL);
+        dateRow.setGravity(Gravity.CENTER_VERTICAL);
+        View dot = new View(this);
+        GradientDrawable dotBg = new GradientDrawable();
+        dotBg.setColor(ACCENT);
+        dotBg.setCornerRadius(dp(2));
+        dot.setBackground(dotBg);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(6), dp(6));
+        dlp.rightMargin = dp(8);
+        dateRow.addView(dot, dlp);
+        dateRow.addView(date);
+        left.addView(dateRow);
 
         TextView brand = new TextView(this);
         brand.setText("AIR · TV");
@@ -132,11 +146,20 @@ public class MainActivity extends Activity {
         head.addView(brand, new LinearLayout.LayoutParams(-2, -2));
         col.addView(head);
 
+        // 标题下的渐隐细线（科技感：从蓝到透明）
+        View rule = new View(this);
+        GradientDrawable ruleBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x4D0A84FF, 0x140A84FF, 0x000A84FF});
+        rule.setBackground(ruleBg);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, dp(1));
+        rlp.topMargin = dp(18);
+        col.addView(rule, rlp);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, 0, 1f);
-        slp.topMargin = dp(28);
+        slp.topMargin = dp(24);
         col.addView(scroll, slp);
 
         grid = new GridLayout(this);
@@ -316,5 +339,47 @@ class FocusFx implements View.OnFocusChangeListener {
                 .setDuration(140).start();
         v.setBackground(has ? act.focusBackground() : null);
         v.setElevation(has ? act.dp(10) : 0);
+    }
+}
+
+/** 点阵 + 四角 HUD 线：轻量自绘，不引第三方库。 */
+class Backdrop extends View {
+    private final android.graphics.Paint dotPaint = new android.graphics.Paint();
+    private final android.graphics.Paint linePaint = new android.graphics.Paint();
+    private final int step;
+    private final int corner;
+
+    Backdrop(android.content.Context c) {
+        super(c);
+        float d = c.getResources().getDisplayMetrics().density;
+        step = Math.round(26 * d);
+        corner = Math.round(26 * d);
+        dotPaint.setColor(0x1A0A84FF);
+        dotPaint.setStyle(android.graphics.Paint.Style.FILL);
+        dotPaint.setAntiAlias(true);
+        linePaint.setColor(0x380A84FF);
+        linePaint.setStyle(android.graphics.Paint.Style.STROKE);
+        linePaint.setStrokeWidth(Math.max(1f, d));
+        linePaint.setAntiAlias(true);
+    }
+
+    @Override protected void onDraw(android.graphics.Canvas canvas) {
+        super.onDraw(canvas);
+        int w = getWidth(), h = getHeight();
+        for (int y = step; y < h; y += step) {
+            for (int x = step; x < w; x += step) {
+                canvas.drawCircle(x, y, 0.9f * getResources().getDisplayMetrics().density, dotPaint);
+            }
+        }
+        int m = Math.round(22 * getResources().getDisplayMetrics().density);
+        drawCorner(canvas, m, m, 1, 1);
+        drawCorner(canvas, w - m, m, -1, 1);
+        drawCorner(canvas, m, h - m, 1, -1);
+        drawCorner(canvas, w - m, h - m, -1, -1);
+    }
+
+    private void drawCorner(android.graphics.Canvas c, int x, int y, int sx, int sy) {
+        c.drawLine(x, y, x + sx * corner, y, linePaint);
+        c.drawLine(x, y, x, y + sy * corner, linePaint);
     }
 }
