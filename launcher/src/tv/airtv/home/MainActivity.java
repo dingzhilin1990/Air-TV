@@ -38,8 +38,12 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     static final int COLS = 6;
-    static final int ICON_DP = 56;
-    static final int RADIUS_DP = 16;
+    static final int ICON_DP = 64;
+    static final int RADIUS_DP = 18;
+    static final int INK = 0xFF12161C;        // 主文字
+    static final int INK2 = 0xFF7A8494;       // 次文字
+    static final int ACCENT = 0xFF0A84FF;     // 高亮蓝
+    static final int HINT = 0xFFB9C2CF;       // 底部提示
 
     private final Handler handler = new Handler();
     private final SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.CHINA);
@@ -87,8 +91,9 @@ public class MainActivity extends Activity {
 
     private View buildUi() {
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
-        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF0A0C11, 0xFF14171F, 0xFF1B1F29}));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFFEDF4FF, 0xFFFBFCFE, 0xFFFFFFFF});
+        root.setBackground(bg);
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -103,14 +108,15 @@ public class MainActivity extends Activity {
         left.setOrientation(LinearLayout.VERTICAL);
 
         clock = new TextView(this);
-        clock.setTextColor(0xFFF2F5FA);
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 64);
+        clock.setTextColor(INK);
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 72);
+        clock.setTypeface(android.graphics.Typeface.create("sans-serif-thin", 0));
         clock.setIncludeFontPadding(false);
-        clock.setShadowLayer(dp(18), 0, dp(4), 0x66000000);
+        clock.setShadowLayer(dp(10), 0, dp(2), 0x14000000);
 
         date = new TextView(this);
-        date.setTextColor(0x99E8ECF4);
-        date.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        date.setTextColor(INK2);
+        date.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         date.setPadding(0, dp(2), 0, 0);
 
         left.addView(clock);
@@ -118,7 +124,7 @@ public class MainActivity extends Activity {
 
         TextView brand = new TextView(this);
         brand.setText("AIR · TV");
-        brand.setTextColor(0x40FFFFFF);
+        brand.setTextColor(0x33000000);
         brand.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         brand.setLetterSpacing(0.18f);
 
@@ -141,7 +147,7 @@ public class MainActivity extends Activity {
 
         TextView hint = new TextView(this);
         hint.setText("OK 打开   返回 关闭");
-        hint.setTextColor(0x33FFFFFF);
+        hint.setTextColor(HINT);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hint.setGravity(Gravity.END);
         col.addView(hint, new LinearLayout.LayoutParams(-1, -2));
@@ -151,9 +157,9 @@ public class MainActivity extends Activity {
 
     private Drawable makeFocusBackground() {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(0x14FFFFFF);
-        d.setCornerRadius(dp(20));
-        d.setStroke(dp(1), 0x33FFFFFF);
+        d.setColor(0xFFFFFFFF);
+        d.setCornerRadius(dp(22));
+        d.setStroke(dp(2), ACCENT);
         return d;
     }
 
@@ -212,12 +218,12 @@ public class MainActivity extends Activity {
 
         TextView name = new TextView(this);
         name.setText(ri.loadLabel(pm));
-        name.setTextColor(0xB3F2F5FA);
+        name.setTextColor(INK);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         name.setGravity(Gravity.CENTER);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setPadding(dp(2), dp(8), dp(2), 0);
+        name.setPadding(dp(2), dp(10), dp(2), 0);
         box.addView(name, new LinearLayout.LayoutParams(-1, -2));
 
         box.setOnClickListener(new OpenOnClick(this, ri));
@@ -306,8 +312,9 @@ class FocusFx implements View.OnFocusChangeListener {
     }
 
     @Override public void onFocusChange(View v, boolean has) {
-        v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f)
+        v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f)
                 .setDuration(140).start();
         v.setBackground(has ? act.focusBackground() : null);
+        v.setElevation(has ? act.dp(10) : 0);
     }
 }

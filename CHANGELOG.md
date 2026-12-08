@@ -3,6 +3,15 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.4.1] — 2026-12-08
+
+桌面改版：深色 → **Flyme 明亮版**。
+
+- 背景改为 `#EDF4FF → #FBFCFE → #FFFFFF` 渐变 + 右上淡蓝光晕
+- 时间 72sp `sans-serif-thin`，正文墨色 `#12161C`、次要 `#7A8494`
+- 图标 64dp / 圆角 18dp；焦点态改为**白卡片 + 2dp 蓝边（#0A84FF）+ 10dp 抬升**
+- `preview.html` 同步为明亮版
+
 ## [0.4.0] — 2026-12-08
 
 新增 **Air-TV 桌面**（`launcher/`，独立 APK 0.1.0），Flyme 风格。
