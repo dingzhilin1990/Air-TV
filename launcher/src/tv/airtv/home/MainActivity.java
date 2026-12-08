@@ -40,12 +40,27 @@ public class MainActivity extends Activity {
     static final int COLS = 6;
     static final int ICON_DP = 64;
     static final int RADIUS_DP = 18;
-    static final int INK = 0xFFEAF3FF;        // 主文字
-    static final int INK2 = 0xFFB7CCE2;       // 次文字
-    static final int INK3 = 0xFF7E97B2;       // 提示/辅助
-    static final int ACCENT = 0xFF4FA8F5;     // 冷光蓝（seal）
-    static final int HAIR = 0x297EB6F6;       // 1px 冷光边 rgba(126,182,246,.16)
-    static final int GLASS = 0x8C183656;      // 玻璃面板 rgba(24,54,86,.55)
+    // 两套皮肤共用同一套结构，只换 token：DARK = 深空蓝玻璃，LIGHT = 浅色玻璃
+    static boolean LIGHT = false;
+    static int INK, INK2, INK3, ACCENT, HAIR, GLASS_A, GLASS_B;
+    static int BG_TOP, BG_MID, BG_BOT, GLOW_A, GLOW_B, DOT;
+
+    static void applyTheme(boolean light) {
+        LIGHT = light;
+        if (light) {
+            INK = 0xFF0B1A2B; INK2 = 0xFF3C5570; INK3 = 0xFF6E86A0;
+            ACCENT = 0xFF2E7CD6; HAIR = 0x242E7CD6;
+            GLASS_A = 0xA6FFFFFF; GLASS_B = 0xB3EBF3FC;
+            BG_TOP = 0xFFF7FAFE; BG_MID = 0xFFFDFEFF; BG_BOT = 0xFFFFFFFF;
+            GLOW_A = 0x2E3A84D6; GLOW_B = 0x1F2060A8; DOT = 0x142E7CD6;
+        } else {
+            INK = 0xFFEAF3FF; INK2 = 0xFFB7CCE2; INK3 = 0xFF7E97B2;
+            ACCENT = 0xFF4FA8F5; HAIR = 0x297EB6F6;
+            GLASS_A = 0x6B38689E; GLASS_B = 0x9E0E2640;
+            BG_TOP = 0xFF08182B; BG_MID = 0xFF050D19; BG_BOT = 0xFF040A13;
+            GLOW_A = 0x573A84D6; GLOW_B = 0x422060A8; DOT = 0x177EB6F6;
+        }
+    }
 
     private final Handler handler = new Handler();
     private final SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.CHINA);
@@ -59,11 +74,26 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        applyTheme(prefs().getBoolean("light", false));
         setContentView(buildUi());
         focusDrawable = makeFocusBackground();
         ticker = new ClockTicker(handler, clock, date, hm, md);
         reloadApps();
         handler.post(ticker);
+    }
+
+    private android.content.SharedPreferences prefs() {
+        return getSharedPreferences("home", MODE_PRIVATE);
+    }
+
+    /** 菜单键切换深空 / 浅色，写进偏好，下次开机保持。 */
+    @Override public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        if (keyCode == android.view.KeyEvent.KEYCODE_MENU) {
+            prefs().edit().putBoolean("light", !LIGHT).apply();
+            recreate();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     @Override protected void onResume() {
@@ -93,7 +123,7 @@ public class MainActivity extends Activity {
 
     private View buildUi() {
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
-        root.setBackgroundColor(0xFF050D19);
+        root.setBackgroundColor(BG_BOT);
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -113,7 +143,7 @@ public class MainActivity extends Activity {
         clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 76);
         clock.setTypeface(android.graphics.Typeface.SERIF);
         clock.setIncludeFontPadding(false);
-        clock.setShadowLayer(dp(16), 0, dp(6), 0x474FA8F5);
+        clock.setShadowLayer(dp(16), 0, dp(6), LIGHT ? 0x1F2E7CD6 : 0x474FA8F5);
 
         date = new TextView(this);
         date.setTextColor(INK3);
@@ -149,7 +179,7 @@ public class MainActivity extends Activity {
         // 标题下的渐隐细线（科技感：从蓝到透明）
         View rule = new View(this);
         GradientDrawable ruleBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{HAIR, 0x147EB6F6, 0x007EB6F6});
+                new int[]{HAIR, 0x0D7EB6F6, 0x007EB6F6});
         rule.setBackground(ruleBg);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, dp(1));
         rlp.topMargin = dp(18);
@@ -169,7 +199,7 @@ public class MainActivity extends Activity {
         scroll.addView(grid, new ScrollView.LayoutParams(-1, -2));
 
         TextView hint = new TextView(this);
-        hint.setText("OK 打开   返回 关闭");
+        hint.setText("OK 打开   菜单 换肤   返回 关闭");
         hint.setTextColor(INK3);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hint.setGravity(Gravity.END);
@@ -180,7 +210,8 @@ public class MainActivity extends Activity {
 
     private Drawable makeFocusBackground() {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0x7A2B5C90, 0xB3123352});
+                new int[]{LIGHT ? 0xCCFFFFFF : 0x7A2B5C90,
+                          LIGHT ? 0xD9E8F1FB : 0xB3123352});
         d.setCornerRadius(dp(18));
         d.setStroke(dp(1), ACCENT);
         return d;
@@ -238,7 +269,7 @@ public class MainActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setImageBitmap(roundIcon(ri.loadIcon(pm), dp(ICON_DP), dp(RADIUS_DP)));
         GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0x6B38689E, 0x9E0E2640});
+                new int[]{GLASS_A, GLASS_B});
         glass.setCornerRadius(dp(RADIUS_DP));
         glass.setStroke(dp(1), HAIR);
         icon.setBackground(glass);
@@ -366,10 +397,10 @@ class Backdrop extends View {
         d = c.getResources().getDisplayMetrics().density;
         step = Math.round(26 * d);
         corner = Math.round(26 * d);
-        dotPaint.setColor(0x177EB6F6);
+        dotPaint.setColor(MainActivity.DOT);
         dotPaint.setStyle(android.graphics.Paint.Style.FILL);
         dotPaint.setAntiAlias(true);
-        linePaint.setColor(0x297EB6F6);
+        linePaint.setColor(MainActivity.HAIR);
         linePaint.setStyle(android.graphics.Paint.Style.STROKE);
         linePaint.setStrokeWidth(Math.max(1f, d));
         linePaint.setAntiAlias(true);
@@ -379,15 +410,15 @@ class Backdrop extends View {
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
         base.setShader(new android.graphics.LinearGradient(
-                0, 0, 0, h, new int[]{0xFF08182B, 0xFF050D19, 0xFF040A13},
+                0, 0, 0, h, new int[]{MainActivity.BG_TOP, MainActivity.BG_MID, MainActivity.BG_BOT},
                 new float[]{0f, .55f, 1f}, android.graphics.Shader.TileMode.CLAMP));
         glow1.setShader(new android.graphics.RadialGradient(
                 w * .5f, -h * .18f, w * .55f,
-                new int[]{0x573A84D6, 0x00000000}, null,
+                new int[]{MainActivity.GLOW_A, 0x00000000}, null,
                 android.graphics.Shader.TileMode.CLAMP));
         glow2.setShader(new android.graphics.RadialGradient(
                 w * .92f, h * .06f, w * .35f,
-                new int[]{0x422060A8, 0x00000000}, null,
+                new int[]{MainActivity.GLOW_B, 0x00000000}, null,
                 android.graphics.Shader.TileMode.CLAMP));
     }
 

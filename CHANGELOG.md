@@ -3,6 +3,15 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.5.1] — 2026-12-08
+
+桌面支持**双皮肤**，菜单键切换。
+
+- `applyTheme(light)` 一套结构两套 token：DARK（深空蓝玻璃）/ LIGHT（浅色玻璃）
+- 遥控器 `KEYCODE_MENU` 切换，写入 `SharedPreferences("home")`，重启保持
+- 背景、玻璃面板、焦点态、点阵、HUD 角线全部跟随主题
+- 预览 `preview.html` 右下角加「切换深空 / 浅色」按钮，对应真机的菜单键
+
 ## [0.5.0] — 2026-12-08
 
 桌面视觉对齐 **zhilinainovel** 的设计语言（深空蓝 · 玻璃冷光）。

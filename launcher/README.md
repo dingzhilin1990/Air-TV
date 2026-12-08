@@ -17,6 +17,7 @@ Flyme 风格的电视桌面。**只做三件事**：看时间、开应用、按 
 | 元素 | 规格 |
 |---|---|
 | 设计源 | 取自 `zhilinainovel/src/ui/theme.py`：**深空蓝 · 玻璃冷光** |
+| 皮肤 | 两套共用结构、只换 token：`DARK`（深空蓝）/ `LIGHT`（浅色玻璃）。遥控器**菜单键**切换，写入 `SharedPreferences`，重启保持 |
 | 背景 | 三层径向光晕 + `#08182B → #050D19 → #040A13` 线性底 + 点阵（`rgba(126,182,246,.09)`）+ 四角 HUD 线 |
 | 时间 | 76sp **衬线**（`Typeface.SERIF`），`#EAF3FF`，冷光投影 |
 | 日期 | 14sp，`#7E97B2`，前置 6dp 冷光蓝方块 |
@@ -45,6 +46,9 @@ bash launcher/build.sh
 ## 安装与接管
 
 ```bash
+# 换肤：遥控器菜单键，或
+adb shell input keyevent 82
+
 adb install -r launcher/dist/AirTV-Home.apk
 
 # 1) 能设默认桌面的机器（有 cmd 命令）

@@ -2,34 +2,42 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>Air-TV 桌面 · 深空蓝玻璃版预览</title>
+<title>Air-TV 桌面 · 双皮肤预览</title>
 <style>
-  /* 设计语言取自 zhilinainovel/src/ui/theme.py：深空蓝 + 玻璃冷光 */
-  :root{
-    --bg0:#050D19; --bg1:#08182B; --bg2:#0B2138;
-    --glass:rgba(18,44,72,.55); --glass2:rgba(24,54,86,.42);
-    --hair:rgba(126,182,246,.16); --hair2:rgba(126,182,246,.09);
+  /* 两套皮肤共用结构，只换 token；深色取自 zhilinainovel/src/ui/theme.py */
+  .tv{
     --ink:#EAF3FF; --ink2:#B7CCE2; --ink3:#7E97B2;
-    --seal:#4FA8F5;
-    --radius:16px;
-    --glow:0 0 0 1px rgba(79,168,245,.35), 0 10px 34px -16px rgba(79,168,245,.65);
-    --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",serif;
-    --sans:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    --seal:#4FA8F5; --hair:rgba(126,182,246,.16); --hair2:rgba(126,182,246,.09);
+    --glassA:rgba(56,104,158,.42); --glassB:rgba(14,38,64,.62);
+    --glassTile:rgba(24,54,86,.55);
+    --bg1:#08182B; --bg0:#050D19; --bgB:#040A13;
+    --glowA:rgba(58,132,214,.34); --glowB:rgba(32,96,168,.26);
+    --dot:rgba(126,182,246,.09);
+    --shadow:0 30px 90px rgba(0,0,0,.75);
+  }
+  .tv.light{
+    --ink:#0B1A2B; --ink2:#3C5570; --ink3:#6E86A0;
+    --seal:#2E7CD6; --hair:rgba(46,124,214,.14); --hair2:rgba(46,124,214,.08);
+    --glassA:rgba(255,255,255,.72); --glassB:rgba(235,243,252,.82);
+    --glassTile:rgba(255,255,255,.66);
+    --bg1:#F7FAFE; --bg0:#FDFEFF; --bgB:#FFFFFF;
+    --glowA:rgba(58,132,214,.18); --glowB:rgba(32,96,168,.12);
+    --dot:rgba(46,124,214,.10);
+    --shadow:0 30px 80px rgba(24,44,74,.18);
   }
   *{margin:0;padding:0;box-sizing:border-box}
   body{background:#02060C;display:flex;align-items:center;justify-content:center;
-       min-height:100vh;font-family:var(--sans)}
+       min-height:100vh;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
   .tv{width:1280px;height:720px;position:relative;overflow:hidden;border-radius:8px;
+      transition:background .25s ease;
       background:
-        radial-gradient(1100px 620px at 50% -18%, rgba(58,132,214,.34) 0%, rgba(58,132,214,0) 62%),
-        radial-gradient(760px 520px at 92% 6%, rgba(32,96,168,.26) 0%, rgba(32,96,168,0) 66%),
-        radial-gradient(680px 460px at 4% 42%, rgba(24,78,140,.20) 0%, rgba(24,78,140,0) 70%),
-        linear-gradient(180deg,var(--bg1) 0%,var(--bg0) 55%,#040A13 100%);
-      box-shadow:0 30px 90px rgba(0,0,0,.75)}
+        radial-gradient(1100px 620px at 50% -18%, var(--glowA) 0%, transparent 62%),
+        radial-gradient(760px 520px at 92% 6%, var(--glowB) 0%, transparent 66%),
+        linear-gradient(180deg,var(--bg1) 0%,var(--bg0) 55%,var(--bgB) 100%);
+      box-shadow:var(--shadow)}
 
-  /* 点阵：低对比，只做质感 */
   .dots{position:absolute;inset:0;
-        background-image:radial-gradient(var(--hair2) 1px,transparent 1px);
+        background-image:radial-gradient(var(--dot) 1px,transparent 1px);
         background-size:26px 26px;
         -webkit-mask-image:linear-gradient(160deg,rgba(0,0,0,.8),transparent 72%);
                 mask-image:linear-gradient(160deg,rgba(0,0,0,.8),transparent 72%)}
@@ -42,14 +50,14 @@
   .page{position:absolute;inset:0;padding:34px 56px 26px;display:flex;flex-direction:column}
 
   .head{display:flex;align-items:flex-end;justify-content:space-between}
-  /* 时间用衬线：写作工具的底子，不是仪表盘 */
-  .clock{font-family:var(--serif);font-size:76px;line-height:1;color:var(--ink);
-         font-weight:400;letter-spacing:-1.5px;text-shadow:0 6px 30px rgba(79,168,245,.28)}
+  .clock{font-family:"Songti SC","Noto Serif SC",serif;font-size:76px;line-height:1;
+         color:var(--ink);letter-spacing:-1.5px;
+         text-shadow:0 6px 30px color-mix(in srgb,var(--seal) 28%,transparent)}
   .date{margin-top:8px;font-size:14px;color:var(--ink3);letter-spacing:.08em;
         display:flex;align-items:center;gap:9px}
   .date i{width:6px;height:6px;border-radius:2px;background:var(--seal);
-          box-shadow:0 0 10px rgba(79,168,245,.8);display:block}
-  .brand{font-size:11px;color:var(--ink3);opacity:.6;letter-spacing:.26em}
+          box-shadow:0 0 10px var(--seal);display:block}
+  .brand{font-size:11px;color:var(--ink3);opacity:.7;letter-spacing:.26em}
 
   .rule{margin-top:18px;height:1px;
         background:linear-gradient(90deg,var(--hair),var(--hair2) 40%,transparent)}
@@ -57,15 +65,17 @@
   .grid{margin-top:24px;display:grid;grid-template-columns:repeat(6,1fr);
         column-gap:12px;row-gap:16px;align-content:start}
   .tile{display:flex;flex-direction:column;align-items:center;padding:10px 6px;border-radius:18px}
-  .tile.on{background:rgba(24,54,86,.62);box-shadow:var(--glow);transform:scale(1.05)}
-  /* 玻璃冷光：半透明 + 1px 冷光边 + 顶部内高光 */
-  .ic{width:64px;height:64px;border-radius:var(--radius);
-      background:linear-gradient(160deg,rgba(56,104,158,.42),rgba(14,38,64,.62));
+  .tile.on{background:var(--glassTile);
+           box-shadow:0 0 0 1px color-mix(in srgb,var(--seal) 55%,transparent),
+                      0 10px 34px -16px var(--seal);
+           transform:scale(1.05)}
+  .ic{width:64px;height:64px;border-radius:16px;
+      background:linear-gradient(160deg,var(--glassA),var(--glassB));
       border:1px solid var(--hair);
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 22px -14px rgba(0,0,0,.9);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 22px -14px rgba(0,0,0,.55);
       backdrop-filter:blur(10px);
       display:flex;align-items:center;justify-content:center}
-  .ic svg{width:32px;height:32px;stroke:#DCEBFA;stroke-width:1.6;fill:none;
+  .ic svg{width:32px;height:32px;stroke:var(--ink);stroke-width:1.6;fill:none;
           stroke-linecap:round;stroke-linejoin:round}
   .nm{margin-top:10px;font-size:11px;color:var(--ink2);max-width:100%;
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -73,11 +83,18 @@
   .foot{margin-top:auto;display:flex;justify-content:flex-end;align-items:center;gap:10px;
         font-size:11px;color:var(--ink3)}
   .foot i{width:5px;height:5px;border-radius:50%;background:var(--seal);
-          box-shadow:0 0 8px rgba(79,168,245,.9);display:block}
+          box-shadow:0 0 8px var(--seal);display:block}
+
+  /* 预览用的换肤按钮（APK 里对应遥控器"菜单"键） */
+  .sw{position:fixed;right:28px;bottom:28px;padding:9px 16px;border-radius:20px;
+      border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);
+      color:#EAF3FF;font-size:12px;letter-spacing:.06em;cursor:pointer;
+      backdrop-filter:blur(10px)}
+  .sw:hover{background:rgba(255,255,255,.18)}
 </style>
 </head>
 <body>
-<div class="tv">
+<div class="tv" id="tv">
   <div class="dots"></div>
   <span class="br tl"></span><span class="br tr"></span>
   <span class="br bl"></span><span class="br br2"></span>
@@ -85,7 +102,7 @@
   <div class="page">
     <div class="head">
       <div>
-        <div class="clock">15:32</div>
+        <div class="clock">15:35</div>
         <div class="date"><i></i>12月8日 星期二</div>
       </div>
       <div class="brand">AIR·TV</div>
@@ -116,7 +133,7 @@
 
       <div class="tile"><div class="ic">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/>
-          <path d="M10.2 8.8l5.2 3.2-5.2 3.2z" fill="#DCEBFA" stroke="none"/></svg>
+          <path d="M10.2 8.8l5.2 3.2-5.2 3.2z" fill="currentColor" stroke="none"/></svg>
       </div><div class="nm">高清播放器</div></div>
 
       <div class="tile"><div class="ic">
@@ -155,8 +172,10 @@
       </div><div class="nm">天气</div></div>
     </div>
 
-    <div class="foot"><i></i>OK 打开　 返回 关闭</div>
+    <div class="foot"><i></i>OK 打开　 菜单 换肤　 返回 关闭</div>
   </div>
 </div>
+
+<button class="sw" onclick="document.getElementById('tv').classList.toggle('light')">切换深空 / 浅色</button>
 </body>
 </html>
