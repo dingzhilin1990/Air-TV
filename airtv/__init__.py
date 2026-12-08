@@ -1,7 +1,7 @@
 """Air-TV — Android TV 治理控制台。"""
 import sys
 
-__version__ = "0.6.3"
+__version__ = "0.6.4"
 __all__ = ["__version__"]
 
 _PROBE = "▶✅⛔"
@@ -26,13 +26,15 @@ def _force_utf8() -> None:
             continue
         except (LookupError, UnicodeEncodeError):
             pass
-        try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
-        except (AttributeError, ValueError, OSError):
+        reconf = getattr(stream, "reconfigure", None)
+        if reconf is not None:
             try:
-                stream.reconfigure(errors="replace")
-            except (AttributeError, ValueError, OSError):
-                pass
+                reconf(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                try:
+                    reconf(errors="replace")
+                except (ValueError, OSError):
+                    pass
 
 
 _force_utf8()

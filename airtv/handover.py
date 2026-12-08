@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Any, Dict, List
 
 from . import recon
 from .model import Check
@@ -54,8 +54,8 @@ def residue(adb) -> List[Check]:
     return checks
 
 def close_adb(adb, yes: bool = False, keep_network: bool = False,
-              logger=print) -> Dict[str, object]:
-    result: Dict[str, object] = {"ok": False, "dry_run": not yes, "steps": [], "error": ""}
+              logger=print) -> Dict[str, Any]:
+    result: Dict[str, Any] = {"ok": False, "dry_run": not yes, "steps": [], "error": ""}
 
     checks = residue(adb)
     blocking = [c for c in checks if c.hard and not c.passed]

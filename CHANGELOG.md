@@ -3,6 +3,25 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.6.4] — 2026-12-08
+
+加 mypy 门禁，与 ruff 并列。
+
+### 配置
+
+`python_version=3.10`、`check_untyped_defs`、`no_implicit_optional`、
+`warn_unused_ignores`、`warn_redundant_casts`；`airtv/vendor` 用 override 跳过。
+
+### 首轮 37 → 0，其中 5 处是真问题
+
+| 位置 | 问题 | 修法 |
+|---|---|---|
+| `cli.py:385` | `r["before"].items()`，返回值注解写窄了 | `ensure_rescue` 改 `Dict[str, Any]` |
+| `adbguide.py:101` | 循环变量 `s` 与前面的字符串同名 | 改 `sp` |
+| `adb.py:250` | `["-s", self.serial, ...]` 把 None 塞进列表 | 新增 `argv()` 统一拼参数（顺带去掉三处重复） |
+| `focus.py` / `handover.py` | 结果字典被推断成 `Dict[str, object]` | 显式 `Dict[str, Any]` |
+| `qr.py` | `ansi: bool = None` 违反 no_implicit_optional | 改 `Optional[bool]` |
+
 ## [0.6.3] — 2026-12-08
 
 加 ruff 门禁，风格问题不再靠人肉查。

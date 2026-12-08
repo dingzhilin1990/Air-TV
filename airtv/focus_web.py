@@ -275,7 +275,8 @@ def build_server(adb, policy: Dict, state_path: str, port: int = 8890,
             return _page("结果", body)
 
     httpd = ThreadingHTTPServer((host_ip, port), Handler)
-    real_host, real_port = httpd.server_address[0], httpd.server_address[1]
+    real_host = str(httpd.server_address[0])
+    real_port = int(httpd.server_address[1])
     allowed_hosts.update({"%s:%d" % (real_host, real_port), "127.0.0.1:%d" % real_port,
                           "localhost:%d" % real_port})
     url = "http://%s:%d/?t=%s" % (real_host, real_port, token)

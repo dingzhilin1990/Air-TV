@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import time
-from typing import Dict, List
+from typing import Any, Dict, List
 
 from .. import guardperm, recon, sigcheck
 from ..adapters.launcher import GenericLauncher, all_specs, get_spec
@@ -67,7 +67,7 @@ def installed_packages(adb) -> set:
     return {line.split(":", 1)[1].strip()
             for line in out.splitlines() if line.startswith("package:")}
 
-def preflight(adb) -> Dict[str, object]:
+def preflight(adb) -> Dict[str, Any]:
     """换桌面之前的现场勘察。只读。"""
     pkgs = installed_packages(adb)
     cvte = sorted(p for p in pkgs if p.startswith("com.cvte."))
@@ -292,7 +292,7 @@ def run(adb, key: str, variant: str = "", dry_run: bool = False,
         logger("  Guard 变体：不声明 HOME，改用无障碍接管")
         g = guardperm.enable(adb, pkg)
         result["guard"] = g
-        checks = [
+        guard_checks = [
             Check(name="已安装", passed=True, detail=pkg, hard=True),
             Check(name="无障碍已授权", passed=g.get("accessibility") in ("ok", "already"),
                   detail=KEYS_DETAIL[0] % g.get("accessibility"),
@@ -302,7 +302,7 @@ def run(adb, key: str, variant: str = "", dry_run: bool = False,
             Check(name="接管方式", passed=True, detail="Guard：按 Home 由无障碍顶回，不依赖默认桌面",
                   hard=False),
         ]
-        result["checks"] = [c.to_dict() for c in checks]
+        result["checks"] = [c.to_dict() for c in guard_checks]
         result["ok"] = g.get("accessibility") in ("ok", "already")
         return result
 

@@ -9,7 +9,7 @@ import random
 import re
 import secrets
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from . import recon, risk
 from .restore import disabled_packages
@@ -436,7 +436,7 @@ def lock(adb, policy: Dict, logger=print, state_path: str = "") -> Dict:
     """禁用 targets 里已安装且未被禁用的包。"""
     installed = _installed(adb)
     disabled = _disabled(adb)
-    result = {"locked": [], "skipped": [], "failed": [], "ok": False}
+    result: Dict[str, Any] = {"locked": [], "skipped": [], "failed": [], "ok": False}
 
     for pkg in policy.get("targets") or []:
         reason = _refuse(pkg, policy)
@@ -479,7 +479,7 @@ def unlock(adb, policy: Dict, minutes: int, state: Dict, state_path: str,
         return {"enabled": [], "failed": [], "unlock_until": "", "ok": False,
                 "error": "今日解锁次数已用完"}
 
-    result = {"enabled": [], "failed": [], "unlock_until": "", "ok": False}
+    result: Dict[str, Any] = {"enabled": [], "failed": [], "unlock_until": "", "ok": False}
     disabled = _disabled(adb)
 
     for pkg in policy.get("targets") or []:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Any, Dict, List
 
 from . import recon
 
@@ -98,8 +98,8 @@ def render(brand: str = "", model: str = "") -> str:
     lines += ["", "> 前 4 条是直达尝试，第 5 条最通用。第 6/7 条需要特权，普通电视通常无效。", ""]
 
     lines += ["## 特殊机型", "", "| 设备 | 方案 | 注意 |", "|---|---|---|"]
-    for s in SPECIAL:
-        lines.append("| %s | %s | %s |" % (s["device"], s["way"], s["note"]))
+    for sp in SPECIAL:
+        lines.append("| %s | %s | %s |" % (sp["device"], sp["way"], sp["note"]))
     lines += [
         "",
         "## 判断是不是真的打不开",
@@ -127,7 +127,7 @@ def check_rescue(adb) -> Dict[str, str]:
         "ro.adb.secure": secure,
     }
 
-def ensure_rescue(adb, port: int = 5555) -> Dict[str, str]:
+def ensure_rescue(adb, port: int = 5555) -> Dict[str, Any]:
     before = check_rescue(adb)
     actions: List[str] = []
 

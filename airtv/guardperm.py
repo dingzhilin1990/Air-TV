@@ -20,7 +20,7 @@ KEYS = {
     "accessibility": "enabled_accessibility_services",
     "notification": "enabled_notification_listeners",
 }
-_COMPONENT_RE = {}   # pkg -> 预编译正则，避免每次调用重复编译
+_COMPONENT_RE: Dict[str, "re.Pattern[str]"] = {}   # pkg -> 预编译正则
 
 
 def find_components(adb, pkg: str) -> Dict[str, str]:

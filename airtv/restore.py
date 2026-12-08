@@ -12,7 +12,7 @@ from .model import DeviceProfile, PackageEntry
 
 def disabled_packages(adb: Adb) -> Set[str]:
     """当前被禁用的包集合。`pm list packages -d` 从 Android 4.4 起可用。"""
-    out = adb.shell("pm list packages -d", 60)
+    out: str = adb.shell("pm list packages -d", 60)
     result: Set[str] = set()
     for line in out.splitlines():
         line = line.strip()
@@ -53,7 +53,7 @@ def create(adb: Adb, profile: DeviceProfile, entries: List[PackageEntry],
     return path
 
 def list_all(out_dir: str = ".airtv") -> List[Dict]:
-    out = []
+    out: List[Dict] = []
     if not os.path.isdir(out_dir):
         return out
     for fn in sorted(os.listdir(out_dir)):

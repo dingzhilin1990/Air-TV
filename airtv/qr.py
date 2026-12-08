@@ -5,8 +5,10 @@
 """
 from __future__ import annotations
 
+from typing import Optional
+
 try:                                    # 装了 air-tv[qr] 就用 PyPI 版
-    from qrcodegen import QrCode  # type: ignore[import-not-found]
+    from qrcodegen import QrCode
 except ImportError:                     # 默认走内联版，零依赖可用
     from .vendor.qrcodegen import QrCode
 
@@ -39,7 +41,7 @@ def svg(text: str, border: int = 4, scale: int = 8) -> str:
             '<path fill="#0B1A2B" d="%s"/></svg>') % (dim, dim, dim, dim, "".join(parts))
 
 
-def ascii(text: str, border: int = 2, ansi: bool = None) -> str:
+def ascii(text: str, border: int = 2, ansi: Optional[bool] = None) -> str:
     """终端二维码。
 
     深色终端里"黑块+空白"会反相，扫描器认不出。所以终端下用 ANSI 背景色

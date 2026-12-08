@@ -87,6 +87,10 @@ class Adb:
 
     # ---------- 基础 ----------
 
+    def argv(self, *rest: str) -> List[str]:
+        """拼 adb 参数：有 serial 才加 -s，避免 None 混进列表。"""
+        return (["-s", self.serial] + list(rest)) if self.serial else list(rest)
+
     def _exec(self, args: List[str], timeout: Optional[int] = None,
               binary: bool = False) -> Tuple[int, bytes]:
         cmd = [self.adb_path] + args
@@ -241,7 +245,7 @@ class Adb:
     def install(self, apk_path: str, replace: bool = True,
                 grant: bool = True, timeout: int = 240) -> Tuple[bool, str]:
         """安装 APK。返回 (是否成功, 原始输出)。"""
-        args = ["-s", self.serial, "install"]
+        args = self.argv("install")
         if replace:
             args.append("-r")
         if grant:
@@ -252,11 +256,11 @@ class Adb:
         return ("Success" in text), text
 
     def pull(self, remote: str, local: str, timeout: int = 300) -> bool:
-        code, _ = self._exec(["-s", self.serial, "pull", remote, local], timeout)
+        code, _ = self._exec(self.argv("pull", remote, local), timeout)
         return code == 0
 
     def push(self, local: str, remote: str, timeout: int = 300) -> bool:
-        code, _ = self._exec(["-s", self.serial, "push", local, remote], timeout)
+        code, _ = self._exec(self.argv("push", local, remote), timeout)
         return code == 0
 
     def screencap(self, timeout: int = 40) -> Optional[bytes]:
