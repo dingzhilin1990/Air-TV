@@ -40,10 +40,12 @@ public class MainActivity extends Activity {
     static final int COLS = 6;
     static final int ICON_DP = 64;
     static final int RADIUS_DP = 18;
-    static final int INK = 0xFF12161C;        // 主文字
-    static final int INK2 = 0xFF7A8494;       // 次文字
-    static final int ACCENT = 0xFF0A84FF;     // 高亮蓝
-    static final int HINT = 0xFFB9C2CF;       // 底部提示
+    static final int INK = 0xFFEAF3FF;        // 主文字
+    static final int INK2 = 0xFFB7CCE2;       // 次文字
+    static final int INK3 = 0xFF7E97B2;       // 提示/辅助
+    static final int ACCENT = 0xFF4FA8F5;     // 冷光蓝（seal）
+    static final int HAIR = 0x297EB6F6;       // 1px 冷光边 rgba(126,182,246,.16)
+    static final int GLASS = 0x8C183656;      // 玻璃面板 rgba(24,54,86,.55)
 
     private final Handler handler = new Handler();
     private final SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.CHINA);
@@ -91,9 +93,7 @@ public class MainActivity extends Activity {
 
     private View buildUi() {
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFFEDF4FF, 0xFFFBFCFE, 0xFFFFFFFF});
-        root.setBackground(bg);
+        root.setBackgroundColor(0xFF050D19);
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -110,13 +110,13 @@ public class MainActivity extends Activity {
 
         clock = new TextView(this);
         clock.setTextColor(INK);
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 72);
-        clock.setTypeface(android.graphics.Typeface.create("sans-serif-thin", 0));
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 76);
+        clock.setTypeface(android.graphics.Typeface.SERIF);
         clock.setIncludeFontPadding(false);
-        clock.setShadowLayer(dp(10), 0, dp(2), 0x14000000);
+        clock.setShadowLayer(dp(16), 0, dp(6), 0x474FA8F5);
 
         date = new TextView(this);
-        date.setTextColor(INK2);
+        date.setTextColor(INK3);
         date.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         date.setPadding(0, dp(2), 0, 0);
 
@@ -138,9 +138,9 @@ public class MainActivity extends Activity {
 
         TextView brand = new TextView(this);
         brand.setText("AIR · TV");
-        brand.setTextColor(0x33000000);
+        brand.setTextColor(INK3);
         brand.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        brand.setLetterSpacing(0.18f);
+        brand.setLetterSpacing(0.26f);
 
         head.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
         head.addView(brand, new LinearLayout.LayoutParams(-2, -2));
@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
         // 标题下的渐隐细线（科技感：从蓝到透明）
         View rule = new View(this);
         GradientDrawable ruleBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0x4D0A84FF, 0x140A84FF, 0x000A84FF});
+                new int[]{HAIR, 0x147EB6F6, 0x007EB6F6});
         rule.setBackground(ruleBg);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, dp(1));
         rlp.topMargin = dp(18);
@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
 
         TextView hint = new TextView(this);
         hint.setText("OK 打开   返回 关闭");
-        hint.setTextColor(HINT);
+        hint.setTextColor(INK3);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hint.setGravity(Gravity.END);
         col.addView(hint, new LinearLayout.LayoutParams(-1, -2));
@@ -179,10 +179,10 @@ public class MainActivity extends Activity {
     }
 
     private Drawable makeFocusBackground() {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(0xFFFFFFFF);
-        d.setCornerRadius(dp(22));
-        d.setStroke(dp(2), ACCENT);
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0x7A2B5C90, 0xB3123352});
+        d.setCornerRadius(dp(18));
+        d.setStroke(dp(1), ACCENT);
         return d;
     }
 
@@ -237,11 +237,19 @@ public class MainActivity extends Activity {
 
         ImageView icon = new ImageView(this);
         icon.setImageBitmap(roundIcon(ri.loadIcon(pm), dp(ICON_DP), dp(RADIUS_DP)));
-        box.addView(icon, new LinearLayout.LayoutParams(dp(ICON_DP), dp(ICON_DP)));
+        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0x6B38689E, 0x9E0E2640});
+        glass.setCornerRadius(dp(RADIUS_DP));
+        glass.setStroke(dp(1), HAIR);
+        icon.setBackground(glass);
+        icon.setPadding(dp(7), dp(7), dp(7), dp(7));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                dp(ICON_DP + 14), dp(ICON_DP + 14));
+        box.addView(icon, ilp);
 
         TextView name = new TextView(this);
         name.setText(ri.loadLabel(pm));
-        name.setTextColor(INK);
+        name.setTextColor(INK2);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         name.setGravity(Gravity.CENTER);
         name.setSingleLine(true);
@@ -344,38 +352,60 @@ class FocusFx implements View.OnFocusChangeListener {
 
 /** 点阵 + 四角 HUD 线：轻量自绘，不引第三方库。 */
 class Backdrop extends View {
+    private final android.graphics.Paint base = new android.graphics.Paint();
+    private final android.graphics.Paint glow1 = new android.graphics.Paint();
+    private final android.graphics.Paint glow2 = new android.graphics.Paint();
     private final android.graphics.Paint dotPaint = new android.graphics.Paint();
     private final android.graphics.Paint linePaint = new android.graphics.Paint();
+    private final float d;
     private final int step;
     private final int corner;
 
     Backdrop(android.content.Context c) {
         super(c);
-        float d = c.getResources().getDisplayMetrics().density;
+        d = c.getResources().getDisplayMetrics().density;
         step = Math.round(26 * d);
         corner = Math.round(26 * d);
-        dotPaint.setColor(0x1A0A84FF);
+        dotPaint.setColor(0x177EB6F6);
         dotPaint.setStyle(android.graphics.Paint.Style.FILL);
         dotPaint.setAntiAlias(true);
-        linePaint.setColor(0x380A84FF);
+        linePaint.setColor(0x297EB6F6);
         linePaint.setStyle(android.graphics.Paint.Style.STROKE);
         linePaint.setStrokeWidth(Math.max(1f, d));
         linePaint.setAntiAlias(true);
+        setWillNotDraw(false);
     }
 
-    @Override protected void onDraw(android.graphics.Canvas canvas) {
-        super.onDraw(canvas);
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        base.setShader(new android.graphics.LinearGradient(
+                0, 0, 0, h, new int[]{0xFF08182B, 0xFF050D19, 0xFF040A13},
+                new float[]{0f, .55f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+        glow1.setShader(new android.graphics.RadialGradient(
+                w * .5f, -h * .18f, w * .55f,
+                new int[]{0x573A84D6, 0x00000000}, null,
+                android.graphics.Shader.TileMode.CLAMP));
+        glow2.setShader(new android.graphics.RadialGradient(
+                w * .92f, h * .06f, w * .35f,
+                new int[]{0x422060A8, 0x00000000}, null,
+                android.graphics.Shader.TileMode.CLAMP));
+    }
+
+    @Override protected void onDraw(android.graphics.Canvas c) {
         int w = getWidth(), h = getHeight();
+        c.drawRect(0, 0, w, h, base);
+        c.drawRect(0, 0, w, h, glow1);
+        c.drawRect(0, 0, w, h, glow2);
         for (int y = step; y < h; y += step) {
             for (int x = step; x < w; x += step) {
-                canvas.drawCircle(x, y, 0.9f * getResources().getDisplayMetrics().density, dotPaint);
+                c.drawCircle(x, y, 0.9f * d, dotPaint);
             }
         }
-        int m = Math.round(22 * getResources().getDisplayMetrics().density);
-        drawCorner(canvas, m, m, 1, 1);
-        drawCorner(canvas, w - m, m, -1, 1);
-        drawCorner(canvas, m, h - m, 1, -1);
-        drawCorner(canvas, w - m, h - m, -1, -1);
+        int m = Math.round(22 * d);
+        drawCorner(c, m, m, 1, 1);
+        drawCorner(c, w - m, m, -1, 1);
+        drawCorner(c, m, h - m, 1, -1);
+        drawCorner(c, w - m, h - m, -1, -1);
     }
 
     private void drawCorner(android.graphics.Canvas c, int x, int y, int sx, int sy) {
