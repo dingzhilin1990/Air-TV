@@ -1,7 +1,7 @@
 """Air-TV — Android TV 治理控制台。"""
 import sys
 
-__version__ = "0.3.6"
+__version__ = "0.3.7"
 __all__ = ["__version__"]
 
 _PROBE = "▶✅⛔"

@@ -1020,6 +1020,26 @@ class TestHomeCapable(unittest.TestCase):
         self.assertIn("cmd", res["error"])
         self.assertEqual(res["steps"], [], "中止前不应有任何步骤")
 
+    def test_gate_blocks_non_guard_and_points_to_guard(self):
+        from airtv.workflows import reskin
+
+        class NoCmd:
+            def shell(self, cmd, timeout=None, retry=True):
+                return "/system/bin/sh: cmd: not found"
+
+        err = reskin.home_gate_error(NoCmd(), "standard")
+        self.assertIn("Guard", err, "必须给出 Guard 这条出路")
+        self.assertIn("--variant guard", err)
+
+    def test_gate_allows_guard_variant(self):
+        from airtv.workflows import reskin
+
+        class NoCmd:
+            def shell(self, cmd, timeout=None, retry=True):
+                return "/system/bin/sh: cmd: not found"
+
+        self.assertEqual(reskin.home_gate_error(NoCmd(), "guard"), "")
+
     def test_cmd_available_passes(self):
         from airtv.workflows import reskin
 
@@ -1028,6 +1048,68 @@ class TestHomeCapable(unittest.TestCase):
                 return "com.mitv.tvhome/com.mitv.tvhome.MainActivityUserMode"
 
         self.assertTrue(reskin.home_capable(Fake()))
+
+
+class TestGuardPermission(unittest.TestCase):
+    """Guard 变体不声明 HOME，靠无障碍接管；授权能自动写就不该让用户去菜单里翻。"""
+
+    DUMPSYS = """Packages:
+  Package [app.orchard.tv] (abc):
+    Service Resolver Table:
+      app.orchard.tv/.guard.RevivalService filter abc
+        Action: "android.accessibilityservice.AccessibilityService"
+      app.orchard.tv/.guard.RevivalListener filter def
+        Action: "android.service.notification.NotificationListenerService"
+"""
+
+    def _fake(self, current="null"):
+        outer = self
+
+        class Fake:
+            def __init__(self):
+                self.writes = []
+            def shell(self, cmd, timeout=None, retry=True):
+                if cmd.startswith("dumpsys package"):
+                    return outer.DUMPSYS
+                if cmd.startswith("settings get"):
+                    return current
+                if cmd.startswith("settings put"):
+                    self.writes.append(cmd)
+                    return ""
+                return ""
+        return Fake()
+
+    def test_find_components(self):
+        from airtv import guardperm
+        comps = guardperm.find_components(self._fake(), "app.orchard.tv")
+        self.assertEqual(comps["accessibility"], "app.orchard.tv/.guard.RevivalService")
+        self.assertEqual(comps["notification"], "app.orchard.tv/.guard.RevivalListener")
+
+    def test_writes_both_settings(self):
+        from airtv import guardperm
+        adb = self._fake()
+        out = guardperm.enable(adb, "app.orchard.tv", logger=lambda *_: None)
+        self.assertEqual(out["accessibility"], "ok")
+        joined = " | ".join(adb.writes)
+        self.assertIn("enabled_accessibility_services", joined)
+        self.assertIn("enabled_notification_listeners", joined)
+        self.assertIn("accessibility_enabled 1", joined)
+
+    def test_does_not_duplicate_existing(self):
+        from airtv import guardperm
+        adb = self._fake(current="app.orchard.tv/.guard.RevivalService")
+        out = guardperm.enable(adb, "app.orchard.tv", logger=lambda *_: None)
+        self.assertEqual(out["accessibility"], "already")
+
+    def test_missing_variant_reports(self):
+        from airtv import guardperm
+
+        class Empty:
+            def shell(self, cmd, timeout=None, retry=True):
+                return "Package [x]: no services"
+
+        out = guardperm.enable(Empty(), "x", logger=lambda *_: None)
+        self.assertEqual(out["accessibility"], "missing")
 
 
 if __name__ == "__main__":

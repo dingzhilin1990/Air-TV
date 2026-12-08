@@ -3,6 +3,26 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.3.7] — 2026-12-08
+
+横向研究 12 个电视桌面项目后，补上它们共同的空白：**Guard 授权要手动去电视菜单点**。
+
+### 新增
+
+- `guardperm.py`：用 adb 直接给 Guard 版桌面授权无障碍与通知监听
+  （解析 `dumpsys package` 找服务组件 → 幂等写入 secure settings）。
+  Android 6 也可用，不依赖 `cmd`
+- `reskin` 支持 Guard 变体：无 `cmd` 的机型不再一刀切拒绝，
+  而是放行 `--variant guard` 并在装完后自动授权
+- 非 Guard 变体在无 `cmd` 机型上，报错直接给出 Guard 命令
+
+### 文档
+
+- 新增 `docs/knowledge/twelve-launchers-2026-12.md`：12 项目横向对照、
+  三个卡点的行业解法、采纳/不采纳清单
+
+测试 99 → 105。
+
 ## [0.3.6] — 2026-12-05
 
 小米电视 4A 整体状态检查中发现：**该机没有 `cmd` 命令**（Android 6 MIUI 只有 `pm`）。

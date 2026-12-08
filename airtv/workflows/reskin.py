@@ -4,10 +4,13 @@ import re
 import time
 from typing import Dict, List, Optional
 
-from .. import recon, sigcheck
+from .. import guardperm, recon, sigcheck
 from ..adb import AdbError
 from ..adapters.launcher import GenericLauncher, all_specs, get_spec
 from ..model import Check
+
+KEYS_DETAIL = ("accessibility=%s", "notification=%s")
+
 
 def home_capable(adb) -> bool:
     """这台机器能不能程序化设置默认 Home。
@@ -20,6 +23,18 @@ def home_capable(adb) -> bool:
         "cmd package resolve-activity --brief -a android.intent.action.MAIN "
         "-c android.intent.category.HOME 2>&1", 20)
     return "not found" not in (out or "").lower()
+
+
+def home_gate_error(adb, variant: str = "") -> str:
+    """不能改默认桌面时返回错误文案；Guard 变体不受限（它不声明 HOME）。"""
+    if "guard" in (variant or "").lower():
+        return ""
+    if home_capable(adb):
+        return ""
+    return ("本机没有 cmd 命令（Android 6 常见），改不了默认桌面。\n"
+            "   可改走 Guard 变体（不声明 HOME、用无障碍接管）：\n"
+            "   airtv reskin install --launcher aerial --variant guard\n"
+            "   会顺带用 adb 授权无障碍与通知监听，不用去电视菜单里翻。")
 
 
 def current_home(adb) -> str:
@@ -172,10 +187,11 @@ def run(adb, key: str, variant: str = "", dry_run: bool = False,
         result["error"] = "注册表里没有 %s。先运行 airtv reskin list" % key
         logger("❌ " + result["error"])
         return result
-    if not home_capable(adb):
-        result["error"] = ("本机没有 cmd 命令（Android 6 常见），无法设置/恢复默认桌面。"
-                           "reskin 需要 cmd package set-home-activity，已中止，未做任何改动。")
-        logger("❌ " + result["error"])
+    guard_mode = "guard" in (variant or "").lower()
+    gate = home_gate_error(adb, variant)
+    if gate:
+        result["error"] = gate
+        logger("❌ " + gate)
         return result
     if spec.type != "launcher":
         result["error"] = "%s 是辅助工具，不是桌面。用 airtv adb-guide 了解用法" % key
@@ -269,6 +285,25 @@ def run(adb, key: str, variant: str = "", dry_run: bool = False,
         result["error"] = "签名指纹不一致，已停止"
         result["checks"] = [Check(name="签名一致", passed=False,
                                   detail=sig["message"]).to_dict()]
+        return result
+
+    # 3.8 Guard 变体：不声明 HOME，靠无障碍抢前台
+    if guard_mode:
+        logger("  Guard 变体：不声明 HOME，改用无障碍接管")
+        g = guardperm.enable(adb, pkg)
+        result["guard"] = g
+        checks = [
+            Check(name="已安装", passed=True, detail=pkg, hard=True),
+            Check(name="无障碍已授权", passed=g.get("accessibility") in ("ok", "already"),
+                  detail=KEYS_DETAIL[0] % g.get("accessibility"),
+                  fix="airtv reskin install --launcher %s --variant guard 重跑" % key),
+            Check(name="通知监听已授权", passed=g.get("notification") in ("ok", "already"),
+                  detail=KEYS_DETAIL[1] % g.get("notification"), hard=False),
+            Check(name="接管方式", passed=True, detail="Guard：按 Home 由无障碍顶回，不依赖默认桌面",
+                  hard=False),
+        ]
+        result["checks"] = [c.to_dict() for c in checks]
+        result["ok"] = g.get("accessibility") in ("ok", "already")
         return result
 
     # 4. 设 Home
