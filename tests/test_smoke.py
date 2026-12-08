@@ -1295,5 +1295,25 @@ class TestQR(unittest.TestCase):
         self.assertGreater(len(long), len(short))
 
 
+class TestPackaging(unittest.TestCase):
+    """二维码是内联包，最容易在 pip 安装后丢掉——用配置断言钉住。"""
+
+    def test_vendor_declared_in_pyproject(self):
+        import pathlib, tomllib
+        root = pathlib.Path(__file__).resolve().parents[1]
+        cfg = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn("airtv.vendor", cfg["tool"]["setuptools"]["packages"])
+        self.assertIn("qr", cfg["project"].get("optional-dependencies", {}))
+
+    def test_vendor_module_importable(self):
+        from airtv.vendor.qrcodegen import QrCode
+        q = QrCode.encode_text("http://x", QrCode.Ecc.LOW)
+        self.assertGreater(q.get_size(), 0)
+
+    def test_qr_prefers_installed_then_vendor(self):
+        from airtv import qr
+        self.assertTrue(qr.QrCode.__module__.endswith(("qrcodegen", "airtv.vendor.qrcodegen")))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

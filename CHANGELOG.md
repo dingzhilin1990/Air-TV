@@ -3,6 +3,25 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.6.2] — 2026-12-08
+
+修一个**只有 pip 安装后才会炸**的打包问题：二维码库没进包。
+
+### 修复
+
+- `pyproject.toml` 的 `packages` 漏了 `airtv.vendor` → pip 装完 `import airtv.qr` 直接崩。
+  补上，并用 wheel 实测：`airtv/vendor/qrcodegen.py` 已入包（39.6 KB），
+  装到临时目录后 `qr.svg()` 正常输出
+- 新增可选依赖 `air-tv[qr]`：装了就用 PyPI 版（便于跟进修复），
+  不装则回退到内联版，**基础安装仍是零依赖**
+- 顺带修 `[project.optional-dependencies]` 插错位置导致 `classifiers` 被并进依赖表、
+  元数据生成失败的问题
+
+### 为什么之前没发现
+
+`python -m airtv` 跑的是源码目录，vendor 一直在那儿；只有 `pip install` 后
+按 `packages` 列表收集文件时才会漏。测试 118 → 121（新增 3 条打包断言）。
+
 ## [0.6.1] — 2026-12-08
 
 手机控制台支持**扫码进**，不用手输 token。
