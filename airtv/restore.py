@@ -9,6 +9,7 @@ from . import recon
 from .adb import Adb
 from .model import DeviceProfile, PackageEntry
 
+
 def disabled_packages(adb: Adb) -> Set[str]:
     """当前被禁用的包集合。`pm list packages -d` 从 Android 4.4 起可用。"""
     out = adb.shell("pm list packages -d", 60)

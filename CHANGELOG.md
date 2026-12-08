@@ -3,6 +3,25 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.6.3] — 2026-12-08
+
+加 ruff 门禁，风格问题不再靠人肉查。
+
+### 新增
+
+- CI 加 `lint` job（ubuntu + Python 3.12，`ruff check .`）
+- `[tool.ruff]`：`line-length=100`、`target-version=py310`、
+  规则集 `E,F,W,I,B`，忽略 `E501`；**`airtv/vendor` 排除**（内联第三方不整改）
+- `dev` 可选依赖：`pip install -e '.[dev]'`
+
+### 首轮清理（47 → 0）
+
+- 35 处 import 排序、4 处一行多 import、3 处未用 import（自动修复）
+- 3 处 `l` 作变量名（E741）→ `line`
+- 2 处 `raise` 未带 `from`（B904）→ 补上原始异常
+
+测试 121 全绿，CLI 冒烟（version / reskin list / focus bank / dns export）通过。
+
 ## [0.6.2] — 2026-12-08
 
 修一个**只有 pip 安装后才会炸**的打包问题：二维码库没进包。

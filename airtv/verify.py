@@ -5,8 +5,8 @@ import os
 import re
 from typing import List, Optional
 
-from .adb import Adb
 from . import recon
+from .adb import Adb
 from .model import Check, HealthReport
 
 # 崩溃对话窗口的关键词

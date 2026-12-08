@@ -5,8 +5,8 @@ import time
 from typing import Dict, List
 
 from .. import guardperm, recon, sigcheck
-from ..adb import AdbError
 from ..adapters.launcher import GenericLauncher, all_specs, get_spec
+from ..adb import AdbError
 from ..model import Check
 
 KEYS_DETAIL = ("accessibility=%s", "notification=%s")

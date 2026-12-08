@@ -98,10 +98,10 @@ class Adb:
                 timeout=timeout or self.timeout,
             )
             return proc.returncode, proc.stdout or b""
-        except FileNotFoundError:
+        except FileNotFoundError as e:
             raise AdbError(
                 "找不到 adb。请安装 Android platform-tools，或设置环境变量 AIRTV_ADB 指向 adb 可执行文件。"
-            )
+            ) from e
         except subprocess.TimeoutExpired:
             return 124, b"[timeout]"
 
@@ -220,7 +220,7 @@ class Adb:
         return text.strip()
 
     def shell_lines(self, cmd: str, timeout: Optional[int] = None) -> List[str]:
-        return [l for l in self.shell(cmd, timeout).splitlines() if l.strip()]
+        return [line for line in self.shell(cmd, timeout).splitlines() if line.strip()]
 
     def reboot(self, wait: bool = False, max_wait: int = 180) -> None:
         args = ["-s", self.serial, "reboot"] if self.serial else ["reboot"]

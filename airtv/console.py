@@ -6,14 +6,13 @@
 """
 from __future__ import annotations
 
-import html
 import json
 import os
 import secrets
 import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional
 
 from . import qr, recon, restore, risk, verify
 

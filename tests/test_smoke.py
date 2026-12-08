@@ -11,9 +11,10 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from airtv import dns, paths, plan as plan_mod
+from airtv import dns, paths
+from airtv import plan as plan_mod
 from airtv.model import DeviceProfile, PackageEntry, Plan, Step
-from airtv.risk import Classifier, FORBIDDEN, GREEN, RED, YELLOW
+from airtv.risk import FORBIDDEN, GREEN, RED, YELLOW, Classifier
 
 
 def entry(name, risk="green", purpose="", reason=""):
@@ -235,6 +236,7 @@ class TestDisableSemantics(unittest.TestCase):
 
     def test_default_action_is_disable(self):
         import inspect
+
         from airtv.apply import apply as apply_fn
         self.assertEqual(inspect.signature(apply_fn).parameters["action"].default, "disable")
 
@@ -269,6 +271,7 @@ class TestSignaturePin(unittest.TestCase):
 
     def test_record_then_verify(self):
         import tempfile
+
         from airtv import sigcheck
         adb = FakeAdb({"dumpsys package com.app.orchard.tv":
                        "signatures=PackageSignatures{aaa [DEADBEEF]}"})
@@ -281,6 +284,7 @@ class TestSignaturePin(unittest.TestCase):
     def test_detects_upstream_resign(self):
         """上游换密钥后重新签名 —— sha256 变了也看不出来，指纹能。"""
         import tempfile
+
         from airtv import sigcheck
         with tempfile.TemporaryDirectory() as d:
             sigcheck.verify_or_record(
@@ -384,6 +388,7 @@ class TestInstallHelper(unittest.TestCase):
 
     def test_non_apk_refused(self):
         import tempfile
+
         from airtv import install as installer
         with tempfile.NamedTemporaryFile(delete=False, suffix=".txt") as f:
             p = f.name
@@ -407,6 +412,7 @@ class TestFocusTime(unittest.TestCase):
 
     def test_in_window_weekday(self):
         import datetime
+
         from airtv import focus as F
         win = [{"days": ["thu"], "start": "16:00", "end": "22:00"}]
         self.assertTrue(F.in_window(win, datetime.datetime(2026, 11, 26, 18, 0)))   # 周四
@@ -415,6 +421,7 @@ class TestFocusTime(unittest.TestCase):
 
     def test_in_window_cross_midnight(self):
         import datetime
+
         from airtv import focus as F
         win = [{"days": ["thu", "fri"], "start": "22:00", "end": "01:00"}]
         self.assertTrue(F.in_window(win, datetime.datetime(2026, 11, 26, 23, 30)))
@@ -422,6 +429,7 @@ class TestFocusTime(unittest.TestCase):
 
     def test_next_window_start_is_future(self):
         import datetime
+
         from airtv import focus as F
         win = [{"days": ["fri"], "start": "16:00", "end": "22:00"}]
         s = F.next_window_start(win, datetime.datetime(2026, 11, 26, 20, 0))
@@ -441,6 +449,7 @@ def _focus_policy(**kw):
 class TestFocusDecision(unittest.TestCase):
     def test_unlock_until_wins_and_does_not_count(self):
         import datetime
+
         from airtv import focus as F
         now = datetime.datetime(2026, 11, 26, 18, 0)
         st = {"day": F.today_str(now), "used_seconds": 999999,
@@ -451,6 +460,7 @@ class TestFocusDecision(unittest.TestCase):
 
     def test_budget_exhausted_blocks(self):
         import datetime
+
         from airtv import focus as F
         now = datetime.datetime(2026, 11, 26, 18, 0)
         st = {"day": F.today_str(now), "used_seconds": 60 * 60, "unlocks_today": 0}
@@ -460,6 +470,7 @@ class TestFocusDecision(unittest.TestCase):
 
     def test_unlocks_exhausted_blocks(self):
         import datetime
+
         from airtv import focus as F
         now = datetime.datetime(2026, 11, 26, 18, 0)
         st = {"day": F.today_str(now), "used_seconds": 60 * 60, "unlocks_today": 3}
@@ -469,6 +480,7 @@ class TestFocusDecision(unittest.TestCase):
 
     def test_outside_window_allow(self):
         import datetime
+
         from airtv import focus as F
         now = datetime.datetime(2026, 11, 26, 9, 0)
         st = {"day": F.today_str(now), "used_seconds": 0}
@@ -478,6 +490,7 @@ class TestFocusDecision(unittest.TestCase):
 
     def test_outside_window_block(self):
         import datetime
+
         from airtv import focus as F
         now = datetime.datetime(2026, 11, 26, 9, 0)
         st = {"day": F.today_str(now), "used_seconds": 0}
@@ -486,6 +499,7 @@ class TestFocusDecision(unittest.TestCase):
 
     def test_roll_day_resets(self):
         import datetime
+
         from airtv import focus as F
         st = F.roll_day({"day": "2026-01-01", "used_seconds": 999,
                          "unlocks_today": 2, "phase": "locked"},
@@ -613,7 +627,8 @@ class TestFocusWeb(unittest.TestCase):
         import threading
         import urllib.error
         import urllib.request
-        from airtv import focus as F, focus_web
+
+        from airtv import focus_web
 
         pol = _focus_policy()
         pol["quiz"]["bank"] = paths.focus_bank()
@@ -681,6 +696,7 @@ class TestFocusEntertainment(unittest.TestCase):
 
     def test_lock_only_touches_targets_and_skips_dangerous(self):
         import tempfile
+
         from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video", "com.android.permissioncontroller",
@@ -700,6 +716,7 @@ class TestFocusEntertainment(unittest.TestCase):
 
     def test_unlock_enables_and_counts_once(self):
         import tempfile
+
         from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video"]
@@ -716,6 +733,7 @@ class TestFocusEntertainment(unittest.TestCase):
 
     def test_unlock_respects_daily_limit(self):
         import tempfile
+
         from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video"]
@@ -731,6 +749,7 @@ class TestFocusEntertainment(unittest.TestCase):
 
     def test_selftest_passes_and_restores(self):
         import tempfile
+
         from airtv import focus as F
         pol = _focus_policy()
         pol["targets"] = ["com.demo.video"]
@@ -777,6 +796,7 @@ class TestOutputEncoding(unittest.TestCase):
 
     def test_only_switch_streams_that_cannot_encode(self):
         import sys
+
         import airtv
 
         class Fake:
@@ -821,7 +841,7 @@ emulator-5554          no permissions (user in plugdev group)
         self.assertFalse(ds[1].online)
 
     def test_advice_is_actionable(self):
-        from airtv.adb import parse_devices, describe_state
+        from airtv.adb import describe_state, parse_devices
         ds = parse_devices(self.SAMPLE)
         self.assertIn("允许", describe_state(ds[1]))
         self.assertIn("kill-server", describe_state(ds[2]))
@@ -880,6 +900,7 @@ class TestAdbApiUsage(unittest.TestCase):
     def test_every_adb_call_exists(self):
         import ast
         import glob
+
         from airtv.adb import Adb
 
         missing = []
@@ -1169,7 +1190,9 @@ class TestModuleSmoke(unittest.TestCase):
         self.assertTrue(any(c.passed for c in rep.checks))
 
     def test_apply_and_restore_symbols(self):
-        from airtv import apply as ap, plan as pl, restore as rs
+        from airtv import apply as ap
+        from airtv import plan as pl
+        from airtv import restore as rs
         for mod, name in ((ap, "apply"), (rs, "disabled_packages"), (pl, "build")):
             self.assertTrue(hasattr(mod, name), "%s.%s 不见了" % (mod.__name__, name))
 
@@ -1207,7 +1230,9 @@ class TestConsole(unittest.TestCase):
     """手机控制台：token 必须拦得住，三个动作要能跑。"""
 
     def setUp(self):
-        import tempfile, threading
+        import tempfile
+        import threading
+
         from airtv import console
         self.tmp = tempfile.mkdtemp(prefix="airtv-console-")
         self.httpd, self.token, self.url = console.build_server(
@@ -1220,7 +1245,8 @@ class TestConsole(unittest.TestCase):
         self.httpd.server_close()
 
     def _req(self, path, token="tk", data=None):
-        import json, urllib.request
+        import json
+        import urllib.request
         base = "http://127.0.0.1:%d" % self.httpd.server_address[1]
         url = base + path + ("&" if "?" in path else "?") + "t=" + token
         body = json.dumps(data).encode() if data is not None else None
@@ -1243,7 +1269,8 @@ class TestConsole(unittest.TestCase):
         self.assertEqual(sum(data["packages"].values()), 2)
 
     def test_snapshot_and_restore_guard(self):
-        import json, os
+        import json
+        import os
         r = self._req("/api/snapshot", data={})
         name = json.loads(r.read())["file"]
         self.assertTrue(os.path.exists(os.path.join(self.tmp, name)))
@@ -1299,7 +1326,9 @@ class TestPackaging(unittest.TestCase):
     """二维码是内联包，最容易在 pip 安装后丢掉——用配置断言钉住。"""
 
     def test_vendor_declared_in_pyproject(self):
-        import pathlib, tomllib
+        import pathlib
+
+        import tomllib
         root = pathlib.Path(__file__).resolve().parents[1]
         cfg = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertIn("airtv.vendor", cfg["tool"]["setuptools"]["packages"])

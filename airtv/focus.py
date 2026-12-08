@@ -349,7 +349,7 @@ def load_bank(path: str) -> List[Dict]:
             try:
                 obj = json.loads(line)
             except ValueError as e:
-                raise ValueError("第 %d 行不是合法 JSON：%s" % (lineno, e))
+                raise ValueError("第 %d 行不是合法 JSON：%s" % (lineno, e)) from e
             obj["_line"] = lineno
             items.append(obj)
     return items

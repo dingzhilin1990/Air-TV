@@ -4,7 +4,8 @@ import datetime
 from typing import Dict, List, Optional
 
 from .model import PackageEntry, Plan, Step
-from .risk import FORBIDDEN, GREEN, RED, YELLOW, RISK_ORDER
+from .risk import FORBIDDEN, GREEN, RED, RISK_ORDER, YELLOW
+
 
 def _sort_key(e: PackageEntry):
     return (RISK_ORDER.get(e.risk, 1), e.name)

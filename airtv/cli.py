@@ -12,9 +12,24 @@ import sys
 import time
 from typing import List, Optional, Tuple
 
-from . import (__version__, adbguide, console, dns, focus as focus_mod, focus_web,
-               guard, handover, install as installer, netblock, paths,
-               plan as plan_mod, recon, restore, sigcheck, verify)
+from . import (
+    __version__,
+    adbguide,
+    console,
+    dns,
+    focus_web,
+    guard,
+    handover,
+    netblock,
+    paths,
+    recon,
+    restore,
+    sigcheck,
+    verify,
+)
+from . import focus as focus_mod
+from . import install as installer
+from . import plan as plan_mod
 from .adb import Adb, AdbError, describe_state
 from .apply import apply as apply_plan
 from .risk import Classifier

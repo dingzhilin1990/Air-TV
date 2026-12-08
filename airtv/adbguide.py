@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from . import recon
 from typing import Dict, List
+
+from . import recon
 
 # 常规入口（按品牌）
 BY_BRAND: Dict[str, List[str]] = {

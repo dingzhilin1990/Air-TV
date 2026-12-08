@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 try:                                    # 装了 air-tv[qr] 就用 PyPI 版
-    from qrcodegen import QrCode        # type: ignore[import-not-found]
+    from qrcodegen import QrCode  # type: ignore[import-not-found]
 except ImportError:                     # 默认走内联版，零依赖可用
     from .vendor.qrcodegen import QrCode
 

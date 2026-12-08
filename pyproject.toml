@@ -31,6 +31,7 @@ classifiers = [
 [project.optional-dependencies]
 # 可选：装了就用 PyPI 版（跟进修复），不装则用 airtv/vendor 里的内联版
 qr = ["qrcodegen>=1.8"]
+dev = ["ruff>=0.6"]
 
 [project.scripts]
 airtv = "airtv.cli:main"
@@ -44,3 +45,16 @@ version = { attr = "airtv.__version__" }
 
 [tool.setuptools.package-data]
 airtv = ["data/profiles/*.json", "data/profiles/*.jsonl"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+# vendor 是内联的第三方实现，不参与风格整改
+extend-exclude = ["airtv/vendor", ".sdk", "launcher", "build", ".dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["E501"]          # 长行交给格式化，不阻断门禁
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]       # 测试里 sys.path 调整后再 import

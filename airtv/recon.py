@@ -139,12 +139,12 @@ def running(adb: Adb, pattern: str = "") -> List[str]:
     if not pattern:
         return lines
     low = pattern.lower()
-    return [l for l in lines if low in l.lower()]
+    return [line for line in lines if low in line.lower()]
 
 def log_grep(adb: Adb, pattern: str, tail: int = 300, timeout: int = 40) -> List[str]:
     safe = pattern.replace("'", "")
     out = adb.shell(f"logcat -d -t {tail} | grep -iE '{safe}'", timeout)
-    return [l for l in out.splitlines() if l.strip()]
+    return [line for line in out.splitlines() if line.strip()]
 
 def code_path(adb: Adb, pkg: str) -> str:
     """从 dumpsys 取系统分区 codePath（pm path 对已卸载包返回空）。"""
