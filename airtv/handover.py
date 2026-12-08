@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Dict, List
 
+from . import recon
 from .model import Check
 
 # 代理为空的各种写法
@@ -11,7 +12,7 @@ def residue(adb) -> List[Check]:
     """检查电视上有没有我们的遗留。只读。"""
     checks: List[Check] = []
 
-    proxy = adb.shell("settings get global http_proxy", 20).strip()
+    proxy = recon.http_proxy(adb)
     proxy_clean = proxy.lower() in _EMPTY
     checks.append(Check(
         name="系统代理已清除",
@@ -21,7 +22,7 @@ def residue(adb) -> List[Check]:
         fix="settings put global http_proxy :0",
     ))
 
-    enabled = adb.shell("settings get global adb_enabled", 20).strip()
+    enabled = recon.adb_enabled(adb)
     checks.append(Check(
         name="ADB 开关状态",
         passed=True,          # 只是信息项，不算失败
@@ -88,7 +89,7 @@ def close_adb(adb, yes: bool = False, keep_network: bool = False,
         result["steps"].append({"step": name, "cmd": cmd, "out": out[:120]})
         logger("  · %s → %s" % (name, out or "ok"))
 
-    final = adb.shell("settings get global adb_enabled", 20).strip()
+    final = recon.adb_enabled(adb)
     result["adb_enabled"] = final
     result["ok"] = final.strip() in ("0", "false")
     if result["ok"]:

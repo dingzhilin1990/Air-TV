@@ -233,7 +233,7 @@ class GenericLauncher:
                             fix="安装未生效，检查 APK 与架构兼容性"))
 
         # L2 生效：当前焦点是否为该桌面
-        focus = adb.shell("dumpsys window windows | grep mCurrentFocus", 20)
+        focus = recon.current_focus(adb)
         on_top = bool(pkg) and pkg in focus
         checks.append(Check("L2 已接管前台", on_top,
                             focus.strip()[:100] or "无焦点", hard=False,

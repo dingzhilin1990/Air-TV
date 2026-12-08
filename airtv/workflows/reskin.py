@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import time
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from .. import guardperm, recon, sigcheck
 from ..adb import AdbError

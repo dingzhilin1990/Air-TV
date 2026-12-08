@@ -25,6 +25,20 @@ POLICY = os.path.join(STATE_DIR, "focus.json")
 PSTATE = os.path.join(STATE_DIR, "focus-state.json")
 
 
+def _ask_password(label: str):
+    """交互式输入两次密码。非交互环境或两次不一致返回 None。"""
+    try:
+        a = getpass.getpass("%s（4 位以上）：" % label)
+        b = getpass.getpass("再输一次：")
+    except (EOFError, KeyboardInterrupt):
+        print("❌ 非交互环境请用 --password")
+        return None
+    if a != b:
+        print("❌ 两次输入不一致")
+        return None
+    return a
+
+
 def _state_path() -> str:
     return os.path.join(STATE_DIR, "state.json")
 
@@ -481,16 +495,9 @@ def _focus_init(args) -> int:
     pol["targets"] = targets or ["com.example.video.one"]
     pw = args.password
     if not pw:
-        try:
-            a = getpass.getpass("设置家长密码（4 位以上）：")
-            b = getpass.getpass("再输一次：")
-        except (EOFError, KeyboardInterrupt):
-            print("❌ 非交互环境请用 --password")
+        pw = _ask_password("设置家长密码")
+        if pw is None:
             return 2
-        if a != b:
-            print("❌ 两次输入不一致")
-            return 2
-        pw = a
     try:
         pol["password_hash"] = focus_mod.hash_password(pw)
     except ValueError as e:
@@ -704,16 +711,9 @@ def _focus_password(args) -> int:
     pol = focus_mod.load_policy(policy_path)
     pw = args.password
     if not pw:
-        try:
-            a = getpass.getpass("新的家长密码（4 位以上）：")
-            b = getpass.getpass("再输一次：")
-        except (EOFError, KeyboardInterrupt):
-            print("❌ 非交互环境请用 --password")
+        pw = _ask_password("新的家长密码")
+        if pw is None:
             return 2
-        if a != b:
-            print("❌ 两次输入不一致")
-            return 2
-        pw = a
     try:
         pol["password_hash"] = focus_mod.hash_password(pw)
     except ValueError as e:

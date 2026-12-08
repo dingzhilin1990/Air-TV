@@ -86,6 +86,36 @@ def build_entries(adb: Adb, profile: Optional[dict], classifier: Classifier,
         ))
     return entries
 
+FOCUS_CMD = "dumpsys window windows | grep mCurrentFocus"
+BOOT_CMD = "getprop sys.boot_completed"
+ADB_ENABLED_CMD = "settings get global adb_enabled"
+PROXY_CMD = "settings get global http_proxy"
+
+
+def current_focus(adb: Adb, timeout: int = 20) -> str:
+    """前台窗口行。各厂商都认 `dumpsys window windows`，别处不要再拼一遍。"""
+    return adb.shell(FOCUS_CMD, timeout).strip()
+
+
+def boot_completed(adb: Adb, timeout: int = 15) -> bool:
+    return adb.shell(BOOT_CMD, timeout).strip() == "1"
+
+
+def installed_packages(adb: Adb, timeout: int = 60) -> set:
+    """当前安装的包名集合（只读一次 `pm list packages`）。"""
+    out = adb.shell("pm list packages", timeout)
+    return {line.split(":", 1)[1].strip()
+            for line in out.splitlines() if line.startswith("package:")}
+
+
+def adb_enabled(adb: Adb, timeout: int = 20) -> str:
+    return adb.shell(ADB_ENABLED_CMD, timeout).strip()
+
+
+def http_proxy(adb: Adb, timeout: int = 20) -> str:
+    return adb.shell(PROXY_CMD, timeout).strip()
+
+
 def ad_props(adb: Adb) -> Dict[str, str]:
     """抓所有和广告/开机相关的系统属性。"""
     keys = [

@@ -8,10 +8,11 @@ import os
 import random
 import re
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
-from . import risk
+from . import recon, risk
+from .restore import disabled_packages
 
 PHASE_LOCKED = "locked"
 PHASE_UNLOCKED = "unlocked"
@@ -412,14 +413,11 @@ def grade_answers(questions: List[Dict], answers: List[int],
 # ---------------- 设备动作 ----------------
 
 def _installed(adb) -> set:
-    out = adb.shell("pm list packages", 60)
-    return {line.split(":", 1)[1].strip()
-            for line in out.splitlines() if line.startswith("package:")}
+    return recon.installed_packages(adb)
 
 def _disabled(adb) -> set:
-    out = adb.shell("pm list packages -d", 60)
-    return {line.split(":", 1)[1].strip()
-            for line in out.splitlines() if line.startswith("package:")}
+    """复用 restore 的实现，避免同一段解析写两遍。"""
+    return disabled_packages(adb)
 
 def _refuse(pkg: str, policy: Dict) -> str:
     """返回拒绝原因；空串表示可以操作。"""
@@ -571,11 +569,12 @@ def selftest(adb, policy: Dict, target: str = "", logger=print,
         add("下发禁用", "new state: disabled" in out.lower(),
             out.splitlines()[0][:70] if out.strip() else "无输出")
 
-        add("禁用确实生效", chosen in _disabled(adb),
-            "pm list packages -d 里%s该包" % ("有" if chosen in _disabled(adb) else "没有"))
+        after_disable = _disabled(adb)
+        add("禁用确实生效", chosen in after_disable,
+            "pm list packages -d 里%s该包" % ("有" if chosen in after_disable else "没有"))
 
-        boot = adb.shell("getprop sys.boot_completed", 15).strip()
-        focus_line = adb.shell("dumpsys window windows | grep mCurrentFocus", 20).strip()
+        boot = "1" if recon.boot_completed(adb) else ""
+        focus_line = recon.current_focus(adb)
         add("系统仍正常", boot == "1" and bool(focus_line),
             "boot_completed=%s，前台=%s" % (boot or "?", focus_line[:60] or "未取到"))
 

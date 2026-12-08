@@ -5,7 +5,7 @@ import datetime
 import json
 import os
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List
 
 from . import recon, risk, verify
 from .adb import Adb

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from . import recon
+from typing import Dict, List
 
 # 常规入口（按品牌）
 BY_BRAND: Dict[str, List[str]] = {
@@ -116,7 +117,7 @@ def render(brand: str = "", model: str = "") -> str:
 
 def check_rescue(adb) -> Dict[str, str]:
     """检查"清理后还能不能连上"的关键配置。"""
-    adb_enabled = adb.shell("settings get global adb_enabled", 20).strip()
+    adb_enabled = recon.adb_enabled(adb)
     tcp_port = adb.prop("persist.adb.tcp.port")
     secure = adb.prop("ro.adb.secure")
     return {

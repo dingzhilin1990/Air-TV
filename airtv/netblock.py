@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import socket
 import threading
-import time
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 # —— APK 静默下载 / OTA（upgrade-hdtv 是实测发现的真实通道）——
 BLOCK_SUFFIX: List[str] = [

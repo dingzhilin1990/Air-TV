@@ -20,12 +20,16 @@ KEYS = {
     "accessibility": "enabled_accessibility_services",
     "notification": "enabled_notification_listeners",
 }
+_COMPONENT_RE = {}   # pkg -> 预编译正则，避免每次调用重复编译
 
 
 def find_components(adb, pkg: str) -> Dict[str, str]:
     """从 `dumpsys package` 里找出这个包声明的无障碍/通知监听服务组件。"""
     text = adb.shell("dumpsys package %s" % pkg, 40) or ""
-    comp_re = re.compile(r"(%s/[\w.$]+)" % re.escape(pkg))
+    comp_re = _COMPONENT_RE.get(pkg)
+    if comp_re is None:
+        comp_re = re.compile(r"(%s/[\w.$]+)" % re.escape(pkg))
+        _COMPONENT_RE[pkg] = comp_re
     found: Dict[str, str] = {}
     current = ""
     for line in text.splitlines():

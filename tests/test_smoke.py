@@ -1112,5 +1112,67 @@ class TestGuardPermission(unittest.TestCase):
         self.assertEqual(out["accessibility"], "missing")
 
 
+class SmokeAdb:
+    """最小设备替身：只要能回空串，就能暴露"调用了不存在的名字"这类错误。"""
+
+    serial = "fake"
+
+    def __init__(self, **answers):
+        self.answers = answers
+
+    def shell(self, cmd, timeout=None, retry=True):
+        for k, v in self.answers.items():
+            if k in cmd:
+                return v
+        return ""
+
+    def prop(self, name):
+        return self.answers.get(name, "")
+
+    def screencap(self, timeout=40):
+        return b"\x89PNG" + b"0" * 30000
+
+
+class TestModuleSmoke(unittest.TestCase):
+    """每个模块的主要入口都用假设备跑一遍。
+
+    起因：重构时给 handover/adbguide/verify 换了 helper，却忘了补 import，
+    105 项测试全绿也发现不了——因为没人走到那几行。宁可多这 20 行。
+    """
+
+    def test_recon_helpers(self):
+        from airtv import recon
+        a = SmokeAdb(**{
+            "mCurrentFocus": "mCurrentFocus=Window{a u0 com.mitv.tvhome/.Main}",
+            "boot_completed": "1", "adb_enabled": "1", "http_proxy": "(none)",
+            "ro.product.model": "MiTV4", "ro.build.version.sdk": "23",
+            "pm list packages": "package:com.a\npackage:com.b",
+        })
+        self.assertIn("mCurrentFocus", recon.current_focus(a))
+        self.assertTrue(recon.boot_completed(a))
+        self.assertEqual(recon.adb_enabled(a), "1")
+        self.assertEqual(recon.installed_packages(a), {"com.a", "com.b"})
+        self.assertEqual(recon.probe(a).model, "MiTV4")
+
+    def test_handover_residue(self):
+        from airtv import handover
+        checks = handover.residue(SmokeAdb(**{
+            "http_proxy": "(none)", "adb_enabled": "1", "persist.adb.tcp.port": "5555"}))
+        self.assertTrue(checks and all(hasattr(c, "name") for c in checks))
+
+    def test_verify_run(self):
+        from airtv import verify
+        rep = verify.run(SmokeAdb(**{
+            "boot_completed": "1", "bootanim": "stopped",
+            "mCurrentFocus": "mCurrentFocus=Window{a u0 com.mitv.tvhome}"}), screenshot=True)
+        self.assertIsNotNone(rep)
+        self.assertTrue(any(c.passed for c in rep.checks))
+
+    def test_apply_and_restore_symbols(self):
+        from airtv import apply as ap, plan as pl, restore as rs
+        for mod, name in ((ap, "apply"), (rs, "disabled_packages"), (pl, "build")):
+            self.assertTrue(hasattr(mod, name), "%s.%s 不见了" % (mod.__name__, name))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

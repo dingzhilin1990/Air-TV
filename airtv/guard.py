@@ -60,7 +60,7 @@ def heal(adb: Adb, packages: List[str], logger=print) -> Dict[str, str]:
     """重清：先删 /data/app 副本，再对 user0 卸载。"""
     results: Dict[str, str] = {}
     for pkg in packages:
-        r1 = adb.shell(f"pm uninstall {pkg}", 45)          # 删升级副本（若有）
+        adb.shell(f"pm uninstall {pkg}", 45)               # 删升级副本（若有）
         r2 = adb.shell(f"pm uninstall --user 0 {pkg}", 45)
         ok = "Success" in r2 or "not installed" in r2.lower()
         results[pkg] = "已重清" if ok else f"失败: {r2[:80]}"

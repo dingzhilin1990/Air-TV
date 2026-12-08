@@ -6,6 +6,7 @@ import re
 from typing import List, Optional
 
 from .adb import Adb
+from . import recon
 from .model import Check, HealthReport
 
 # 崩溃对话窗口的关键词
@@ -35,7 +36,7 @@ def run(adb: Adb, launcher_pkg: str = "", screenshot: bool = True) -> HealthRepo
     # 3) 桌面进程存在（硬）
     launcher = launcher_pkg or ""
     if not launcher:
-        focus = adb.shell("dumpsys window windows | grep mCurrentFocus", 20)
+        focus = recon.current_focus(adb)
         m = re.search(r"u0\s+([a-zA-Z0-9_.]+)/", focus)
         launcher = m.group(1) if m else ""
     ps = adb.shell("ps", 25)
@@ -48,7 +49,7 @@ def run(adb: Adb, launcher_pkg: str = "", screenshot: bool = True) -> HealthRepo
     ))
 
     # 4) 焦点不是崩溃对话框（软）
-    focus_line = adb.shell("dumpsys window windows | grep mCurrentFocus", 20)
+    focus_line = recon.current_focus(adb)
     crashed = any(h.lower() in focus_line.lower() for h in _CRASH_HINTS) or "mCurrentFocus=null" in focus_line
     checks.append(Check(
         "当前窗口正常", not crashed,
