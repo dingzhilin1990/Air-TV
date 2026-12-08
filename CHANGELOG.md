@@ -3,6 +3,29 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.4.0] — 2026-12-08
+
+新增 **Air-TV 桌面**（`launcher/`，独立 APK 0.1.0），Flyme 风格。
+
+### 新增
+
+- `launcher/`：单 Activity 桌面 + `GuardService`（无障碍接管，给不能改默认桌面的机型）
+- 构建不依赖 Gradle：`aapt2 → javac → d8 → zipalign → apksigner`，`bash launcher/build.sh`
+- 设计：大时钟（64sp）、6 列圆角图标（56dp / r16，图标裁圆角而非贴方框）、
+  深色渐变 + 淡光晕、焦点 1.08 缩放，无推荐位无广告
+- `launcher/preview.html`：与代码同尺寸的设计预览
+
+### 构建踩坑（已固化）
+
+javac 21 + build-tools 34 的 d8 在内部类 / `Comparator` 实现上抛
+`NullPointerException: String.length()`。解法：辅助类全部提为同文件顶层类，
+并手写插入排序替代 `Comparator`。
+
+### 状态
+
+APK 构建通过、签名校验通过、manifest 含 `CATEGORY_HOME`；
+**真机未安装**（电视离线），设计预览见 `launcher/preview.html`。
+
 ## [0.3.7] — 2026-12-08
 
 横向研究 12 个电视桌面项目后，补上它们共同的空白：**Guard 授权要手动去电视菜单点**。

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Air-TV 桌面</string>
+    <string name="guard_desc">保持 Air-TV 桌面在前台。开启后按主页键不会被厂商桌面抢走，可随时关闭。</string>
+</resources>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Air-TV 桌面 · Flyme 风格预览</title>
+<style>
+  :root{
+    --bg1:#0A0C11; --bg2:#14171F; --bg3:#1B1F29;
+    --fg:#F2F5FA; --fg2:rgba(232,236,244,.60); --fg3:rgba(242,245,250,.70);
+    --hint:rgba(255,255,255,.20); --brand:rgba(255,255,255,.25);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#05060A;display:flex;align-items:center;justify-content:center;
+       min-height:100vh;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .tv{
+    width:1280px;height:720px;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%);
+    box-shadow:0 30px 90px rgba(0,0,0,.7);border-radius:6px;
+  }
+  /* 屏幕左上角一层极淡的光晕，Flyme 常用的"空气感" */
+  .glow{position:absolute;left:-120px;top:-180px;width:720px;height:520px;
+        background:radial-gradient(closest-side,rgba(120,150,255,.10),transparent);}
+  .page{position:absolute;inset:0;padding:36px 56px 28px;display:flex;flex-direction:column}
+
+  .head{display:flex;align-items:flex-end;justify-content:space-between}
+  .clock{font-size:64px;line-height:1;color:var(--fg);font-weight:200;letter-spacing:-1px;
+         text-shadow:0 4px 18px rgba(0,0,0,.40)}
+  .date{margin-top:2px;font-size:14px;color:var(--fg2)}
+  .brand{font-size:12px;color:var(--brand);letter-spacing:.18em}
+
+  .grid{margin-top:28px;display:grid;grid-template-columns:repeat(6,1fr);
+        column-gap:12px;row-gap:20px;align-content:start}
+  .tile{display:flex;flex-direction:column;align-items:center;padding:10px 6px;border-radius:20px}
+  .tile.on{background:rgba(255,255,255,.08);outline:1px solid rgba(255,255,255,.20);
+           transform:scale(1.08)}
+  .ic{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;
+      font-size:22px;font-weight:600;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .nm{margin-top:8px;font-size:11px;color:var(--fg3);max-width:100%;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .foot{margin-top:auto;text-align:right;font-size:11px;color:var(--hint)}
+
+  /* 图标底色：低饱和，别抢时间的位置 */
+  .c1{background:linear-gradient(160deg,#3C4658,#232A36)}
+  .c2{background:linear-gradient(160deg,#2F4A44,#1E2F2B)}
+  .c3{background:linear-gradient(160deg,#4A3F52,#2B2531)}
+  .c4{background:linear-gradient(160deg,#33465A,#1F2A36)}
+  .c5{background:linear-gradient(160deg,#4B4436,#2C2820)}
+  .c6{background:linear-gradient(160deg,#3A3F4C,#232730)}
+</style>
+</head>
+<body>
+<div class="tv">
+  <div class="glow"></div>
+  <div class="page">
+    <div class="head">
+      <div>
+        <div class="clock">17:08</div>
+        <div class="date">12月8日 星期二</div>
+      </div>
+      <div class="brand">AIR · TV</div>
+    </div>
+
+    <div class="grid">
+      <div class="tile on"><div class="ic c1">设</div><div class="nm">电视设置</div></div>
+      <div class="tile"><div class="ic c2">管</div><div class="nm">电视管家</div></div>
+      <div class="tile"><div class="ic c3">应用</div><div class="nm">应用商店</div></div>
+      <div class="tile"><div class="ic c4">媒</div><div class="nm">媒体中心</div></div>
+      <div class="tile"><div class="ic c5">播</div><div class="nm">高清播放器</div></div>
+      <div class="tile"><div class="ic c6">投</div><div class="nm">投屏</div></div>
+      <div class="tile"><div class="ic c2">儿</div><div class="nm">儿童模式</div></div>
+      <div class="tile"><div class="ic c1">游</div><div class="nm">游戏中心</div></div>
+      <div class="tile"><div class="ic c6">文</div><div class="nm">文件管理</div></div>
+      <div class="tile"><div class="ic c3">音</div><div class="nm">音乐</div></div>
+      <div class="tile"><div class="ic c4">日</div><div class="nm">日历</div></div>
+      <div class="tile"><div class="ic c5">天</div><div class="nm">天气</div></div>
+    </div>
+
+    <div class="foot">OK 打开　 返回 关闭</div>
+  </div>
+</div>
+</body>
+</html>
