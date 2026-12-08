@@ -15,7 +15,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Dict, Optional, Tuple
 
-from . import recon, restore, risk, verify
+from . import qr, recon, restore, risk, verify
 
 MAX_BODY = 4 * 1024
 DEFAULT_PORT = 8899
@@ -244,6 +244,14 @@ def build_server(adb, state_dir: str = ".airtv", port: int = DEFAULT_PORT,
                     return
                 self._send(200, _page(token).encode(), "text/html; charset=utf-8")
                 return
+            if path == "/qr.svg":
+                if not self._authed():
+                    self._send(403, b"token invalid", "text/plain; charset=utf-8")
+                    return
+                host = self.headers.get("Host") or "127.0.0.1"
+                svg = qr.svg("http://%s/?t=%s" % (host, token))
+                self._send(200, svg.encode(), "image/svg+xml; charset=utf-8")
+                return
             if path == "/api/status":
                 if not self._authed():
                     self._json({"error": "token invalid"}, 403)
@@ -293,6 +301,11 @@ def serve(adb, state_dir: str = ".airtv", port: int = DEFAULT_PORT,
     httpd, _, url = build_server(adb, state_dir, port, bind, token)
     logger("手机控制台已启动（同一 Wi-Fi 下用手机打开）：")
     logger("  " + url)
+    try:
+        logger("\n手机相机扫这个（或电脑浏览器打开 " + url.rsplit("/?", 1)[0] + "/qr.svg?t=… 看大图）：\n")
+        logger(qr.ascii(url))
+    except Exception:                      # 二维码失败不影响服务
+        pass
     logger("按 Ctrl+C 停止")
     try:
         httpd.serve_forever()

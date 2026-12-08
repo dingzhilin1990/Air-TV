@@ -1252,12 +1252,47 @@ class TestConsole(unittest.TestCase):
             self._req("/api/restore", data={})
         self.assertEqual(ctx.exception.code, 400, "没 confirm 不许恢复")
 
+    def test_qr_endpoint(self):
+        r = self._req("/qr.svg")
+        body = r.read().decode()
+        self.assertIn("<svg", body)
+        self.assertIn("svg", r.headers.get("Content-Type", ""))
+
+    def test_qr_needs_token(self):
+        import urllib.error
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req("/qr.svg", token="bad")
+        self.assertEqual(ctx.exception.code, 403)
+
     def test_verify_action(self):
         import json
         r = self._req("/api/verify", data={})
         data = json.loads(r.read())
         self.assertIsInstance(data["score"], int)
         self.assertTrue(data["checks"])
+
+
+class TestQR(unittest.TestCase):
+    """扫码免 token：二维码本身要能精确还原 URL。"""
+
+    def test_svg_shape(self):
+        from airtv import qr
+        svg = qr.svg("http://192.168.1.181:8899/?t=abc123")
+        self.assertIn("<svg", svg)
+        self.assertIn("<path", svg)
+        self.assertIn("shape-rendering=\"crispEdges\"", svg)
+
+    def test_ascii_blocks(self):
+        from airtv import qr
+        art = qr.ascii("http://192.168.1.181:8899/?t=abc123")
+        self.assertIn("██", art)
+        self.assertGreater(len(art.splitlines()), 20)
+
+    def test_longer_url_grows(self):
+        from airtv import qr
+        short = qr.svg("http://a/?t=1")
+        long = qr.svg("http://192.168.100.200:8899/?t=" + "x" * 60)
+        self.assertGreater(len(long), len(short))
 
 
 if __name__ == "__main__":

@@ -58,6 +58,7 @@ graph TD
 | 业务 | `focus.py` | 家长控制的策略、状态、答题、解锁、自测 |
 | 业务 | `focus_web.py` | 手机端答题页（HTTP + token） |
 | 业务 | `console.py` | 手机控制台：状态聚合 / 体检 / 快照 / 回滚（HTTP + token） |
+| 工具 | `qr.py` + `vendor/qrcodegen.py` | 二维码（终端 ANSI / SVG）；vendor 为 MIT 内联，无外部依赖 |
 | 业务 | `handover.py` | 收尾：代理残留、ADB 开关、端口 |
 | 业务 | `netblock.py` / `dns.py` | 代理拦截取证 / DNS 规则导出 |
 | 业务 | `guard.py` | 漂移检测：`/data/app` 副本、谁装的 |
