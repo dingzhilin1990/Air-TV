@@ -1328,7 +1328,10 @@ class TestPackaging(unittest.TestCase):
     def test_vendor_declared_in_pyproject(self):
         import pathlib
 
-        import tomllib
+        try:
+            import tomllib  # 3.11+
+        except ModuleNotFoundError:             # 3.10 没有，跳过这条
+            self.skipTest("tomllib 需要 Python 3.11+")
         root = pathlib.Path(__file__).resolve().parents[1]
         cfg = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertIn("airtv.vendor", cfg["tool"]["setuptools"]["packages"])
