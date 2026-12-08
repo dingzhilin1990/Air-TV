@@ -99,6 +99,45 @@ graph TD
 净变化：业务代码 **+79 / −44 行（净 +35）**，测试 +62 行。总行数 4612 → 4647。
 **行数不是降的，重复是降的**——多出来的是统一入口，删掉的是 13 处重复命令与 2 份重复实现。
 
+### 4.1 一条教训：测试全绿 ≠ 能跑
+
+**发生了什么。** 这次重构把 `handover` / `adbguide` / `verify` 里的设备查询换成
+`recon.current_focus()` 等助手，改了调用，却漏补 `from . import recon`。
+三个模块各埋一个 `NameError`，而 `python tests/test_smoke.py` 依然 **105 项全绿**。
+
+**为什么测试没拦住。** 现有测试几乎都在测纯函数：分级规则、计划分批、题库校验、
+`parse_devices` 的解析、`guardperm` 的 settings 合并。这些用例不碰设备，
+自然走不到 `handover.residue()` 里的那个 `recon`。**NameError 是调用期错误，
+import 期不会报**——只要没人调用那一行，它就可以一直躺着。
+
+**怎么发现的。** 收尾时手工用假 adb 调了一次 `handover.residue()`，当场炸出来。
+靠的是运气，不是机制。
+
+**现在怎么防。**
+
+```python
+class SmokeAdb:                      # 最小设备替身
+    def shell(self, cmd, timeout=None, retry=True): return ""   # 可按关键字回指定值
+    def prop(self, name): return ""
+    def screencap(self, timeout=40): return b"\x89PNG" + b"0" * 30000
+```
+
+`TestModuleSmoke` 用它跑四条路径：
+
+| 用例 | 覆盖 |
+|---|---|
+| `test_recon_helpers` | 5 个读取助手 + `probe()` 的组装 |
+| `test_handover_residue` | 收尾检查的三个 Check |
+| `test_verify_run` | 健康检查完整一轮（含截图分支） |
+| `test_apply_and_restore_symbols` | 公共入口没被改名/删掉 |
+
+**为什么这个模式有效。** 它不验证"结果对不对"（假设备给不出真结果），
+只验证"这行代码能不能被执行到"。**冒烟测的是可达性，单测测的是正确性**，
+两者缺一不可。
+
+**以后怎么用。** 新增模块 → 加一条同款冒烟；改设备命令的收口 →
+先跑 `TestModuleSmoke` 再跑全量。成本 5 分钟，能挡住"重构完一装就崩"。
+
 ## 5. 明确没做（附理由）
 
 | 想法 | 为什么不做 |
