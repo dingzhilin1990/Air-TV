@@ -12,9 +12,9 @@ import sys
 import time
 from typing import List, Optional, Tuple
 
-from . import (__version__, adbguide, dns, focus as focus_mod, focus_web, guard,
-               handover, install as installer, netblock, paths, plan as plan_mod,
-               recon, restore, sigcheck, verify)
+from . import (__version__, adbguide, console, dns, focus as focus_mod, focus_web,
+               guard, handover, install as installer, netblock, paths,
+               plan as plan_mod, recon, restore, sigcheck, verify)
 from .adb import Adb, AdbError, describe_state
 from .apply import apply as apply_plan
 from .risk import Classifier
@@ -733,6 +733,12 @@ def cmd_focus(args) -> int:
     }[args.action](args)
 
 
+def cmd_serve(args) -> int:
+    client = _adb(args)
+    return console.serve(client, state_dir=STATE_DIR, port=args.port,
+                         bind=args.bind, token=args.token)
+
+
 # ---------------- 解析器 ----------------
 
 def build_parser() -> argparse.ArgumentParser:
@@ -801,6 +807,10 @@ def build_parser() -> argparse.ArgumentParser:
     cmd("handover", "收尾：检查遗留，必要时关闭 ADB", cmd_handover,
         ("--close-adb", {"action": "store_true"}),
         ("--keep-network", {"action": "store_true"}), ("--yes", {"action": "store_true"}))
+    cmd("serve", "手机控制台：同一 Wi-Fi 下用手机打开", cmd_serve,
+        ("--port", {"type": int, "default": 8899, "help": "端口，默认 8899"}),
+        ("--bind", {"default": "", "help": "监听地址，默认全部网卡"}),
+        ("--token", {"default": "", "help": "自定义访问令牌，默认随机"}))
     cmd("adb-guide", "ADB 开启指南（含入口被隐藏时的 9 种路径）", cmd_adb_guide,
         ("--brand", {}), ("--model", {}))
     cmd("install", "安装任意 APK（非桌面：儿童防沉迷 / 播放器 / 投屏）", cmd_install,

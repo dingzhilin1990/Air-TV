@@ -3,6 +3,26 @@
 本项目遵循语义化版本：`MAJOR.MINOR.PATCH`。
 `MINOR` 用于新增命令或改变默认行为，`PATCH` 用于修复。
 
+## [0.6.0] — 2026-12-08
+
+新增**手机控制台**：同一 Wi-Fi，手机浏览器即用，不装 App。
+
+### 为什么是网页不是 APK
+
+手机要直连电视的 ADB，得自己实现 ADB 协议栈（RSA 握手 + 配对 + 传输）。
+网页方案复用 PC 上已调好的 adb，iOS/安卓通吃，也不用签名分发。
+
+### 新增
+
+- `airtv serve`：`console.py`（ThreadingHTTPServer + token）
+  - `GET /api/status`：设备、健康分、包分级计数、最近快照
+  - `POST /api/verify` / `POST /api/snapshot` / `POST /api/restore`（必须 `confirm`）
+  - token 走 URL 参数，错误一律 403；日志不记 token
+- 界面沿用「深空蓝 · 玻璃冷光」，健康分用 conic-gradient 环，按钮最小 56px 触控高度
+- `docs/console-preview.html`：内嵌 mock 的静态演示页（不连设备也能看）
+
+测试 109 → 113。
+
 ## [0.5.1] — 2026-12-08
 
 桌面支持**双皮肤**，菜单键切换。

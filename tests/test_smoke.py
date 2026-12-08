@@ -1174,5 +1174,91 @@ class TestModuleSmoke(unittest.TestCase):
             self.assertTrue(hasattr(mod, name), "%s.%s 不见了" % (mod.__name__, name))
 
 
+class FakeConsoleAdb:
+    """手机控制台用的假设备：够 status / verify / snapshot 跑完。"""
+
+    serial = "192.168.1.23:5555"
+
+    def shell(self, cmd, timeout=None, retry=True):
+        if "ro.product.model" in cmd:
+            return "MiTV4-ANSM0\nXiaomi\n6.0.1\n23\n22.10.20\n"
+        if "pm list packages -f" in cmd:
+            return ("package:/system/app/a.apk=com.a\n"
+                    "package:/data/app/b.apk=com.b\n")
+        if "mCurrentFocus" in cmd:
+            return "mCurrentFocus=Window{a u0 com.mitv.tvhome/.Main}"
+        if "bootanim" in cmd:
+            return "stopped"
+        if "logcat" in cmd:
+            return ""
+        return ""
+
+    def prop(self, name):
+        return "1" if "boot_completed" in name else ""
+
+    def screencap(self, timeout=40):
+        return b"\x89PNG" + b"0" * 30000
+
+    def package_path(self, pkg):
+        return "/system/app/a.apk"
+
+
+class TestConsole(unittest.TestCase):
+    """手机控制台：token 必须拦得住，三个动作要能跑。"""
+
+    def setUp(self):
+        import tempfile, threading
+        from airtv import console
+        self.tmp = tempfile.mkdtemp(prefix="airtv-console-")
+        self.httpd, self.token, self.url = console.build_server(
+            FakeConsoleAdb(), state_dir=self.tmp, port=0, bind="127.0.0.1", token="tk")
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+    def _req(self, path, token="tk", data=None):
+        import json, urllib.request
+        base = "http://127.0.0.1:%d" % self.httpd.server_address[1]
+        url = base + path + ("&" if "?" in path else "?") + "t=" + token
+        body = json.dumps(data).encode() if data is not None else None
+        req = urllib.request.Request(url, data=body,
+                                     headers={"Content-Type": "application/json"})
+        return urllib.request.urlopen(req, timeout=5)
+
+    def test_page_requires_token(self):
+        import urllib.error
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req("/", token="bad")
+        self.assertEqual(ctx.exception.code, 403)
+
+    def test_status_payload(self):
+        import json
+        r = self._req("/api/status")
+        data = json.loads(r.read())
+        self.assertEqual(data["device"]["model"], "MiTV4-ANSM0")
+        self.assertIn("score", data["health"])
+        self.assertEqual(sum(data["packages"].values()), 2)
+
+    def test_snapshot_and_restore_guard(self):
+        import json, os
+        r = self._req("/api/snapshot", data={})
+        name = json.loads(r.read())["file"]
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, name)))
+        import urllib.error
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req("/api/restore", data={})
+        self.assertEqual(ctx.exception.code, 400, "没 confirm 不许恢复")
+
+    def test_verify_action(self):
+        import json
+        r = self._req("/api/verify", data={})
+        data = json.loads(r.read())
+        self.assertIsInstance(data["score"], int)
+        self.assertTrue(data["checks"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
