@@ -1347,5 +1347,190 @@ class TestPackaging(unittest.TestCase):
         self.assertTrue(qr.QrCode.__module__.endswith(("qrcodegen", "airtv.vendor.qrcodegen")))
 
 
+class RecAdb:
+    """记录调用的假设备，用来验证回滚到底执行了哪几条命令。"""
+
+    serial = "fake"
+
+    def __init__(self, disable="new state: disabled", enable="new state: enabled",
+                 uninstall="Success", install="Success", apk="/system/app/x/x.apk"):
+        self.disable, self.enable = disable, enable
+        self.uninstall, self.install, self.apk = uninstall, install, apk
+        self.calls = []
+
+    def shell(self, cmd, timeout=None, retry=True):
+        self.calls.append(cmd)
+        if "disable-user" in cmd:
+            return self.disable
+        if cmd.startswith("pm enable"):
+            return self.enable
+        if "dumpsys package" in cmd:
+            return "codePath=/system/app/x"
+        if cmd.startswith("ls "):
+            return self.apk
+        if cmd.startswith("pm install"):
+            return self.install
+        if "pm uninstall" in cmd:
+            return self.uninstall
+        return ""
+
+    def ran(self, needle):
+        return any(needle in c for c in self.calls)
+
+
+def _plan(*batches, action="disable"):
+    from airtv.model import Plan, Step
+    steps = [Step(action=action, packages=list(pkgs), batch=i + 1, gate=True)
+             for i, pkgs in enumerate(batches)]
+    return Plan(profile="test", steps=steps, dry_run=False)
+
+
+def _report(ok, score=80):
+    from airtv.model import HealthReport
+    return HealthReport(ok=ok, score=score, checks=[])
+
+
+class TestApplyRollback(unittest.TestCase):
+    """回滚分支：门禁失败 → 回滚 → 复验；复验仍坏 → 中止；连续失败 → 熔断。"""
+
+    def _run(self, plan, reports, adb=None, action="disable"):
+        import tempfile
+        from unittest.mock import patch
+
+        import airtv.apply as apply_mod
+        adb = adb or RecAdb()
+        with patch.object(apply_mod.verify, "run", side_effect=reports):
+            res = apply_mod.apply(adb, plan, yes=True, action=action,
+                                  logger=lambda *_: None,
+                                  out_dir=tempfile.mkdtemp(prefix="airtv-apply-"))
+        return res, adb
+
+    def test_gate_fail_rolls_back(self):
+        res, adb = self._run(_plan(["com.a"]), [_report(False, 40), _report(True, 90)])
+        self.assertTrue(res.batches[0].rolled_back)
+        self.assertFalse(res.aborted)
+        self.assertTrue(adb.ran("pm enable com.a"), "回滚必须真的把包启用回来")
+
+    def test_rollback_still_bad_aborts(self):
+        res, adb = self._run(_plan(["com.a"], ["com.b"]),
+                             [_report(False, 40), _report(False, 30)])
+        self.assertTrue(res.aborted)
+        self.assertIn("回滚后仍不健康", res.abort_reason)
+        self.assertEqual(len(res.batches), 1, "中止后不应继续下一批")
+        self.assertFalse(adb.ran("com.b"), "第二批不该被执行")
+
+    def test_consecutive_fail_trips_breaker(self):
+        res, _ = self._run(_plan(["com.a"], ["com.b"]),
+                           [_report(False, 40), _report(True, 90),
+                            _report(False, 40), _report(True, 90)])
+        self.assertTrue(res.aborted)
+        self.assertIn("熔断", res.abort_reason)
+
+    def test_uninstall_rollback_reinstalls(self):
+        res, adb = self._run(_plan(["com.a"], action="uninstall"),
+                             [_report(False, 40), _report(True, 90)], action="uninstall")
+        self.assertTrue(res.batches[0].rolled_back)
+        self.assertTrue(adb.ran("pm install -r --user 0 /system/app/x/x.apk"),
+                        "卸载回滚要靠系统 APK 装回")
+
+
+class TestApplyEdges(unittest.TestCase):
+    """apply 的边角：dry-run、非法 action、跳过/失败分支、装回找不到 APK、落盘。"""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.mkdtemp(prefix="airtv-edge-")
+
+    def test_persist_writes_file_and_total_ok(self):
+        import glob
+        import os
+        from unittest.mock import patch
+
+        import airtv.apply as apply_mod
+        with patch.object(apply_mod.verify, "run", return_value=_report(True, 95)):
+            res = apply_mod.apply(RecAdb(), _plan(["com.a"]), yes=True,
+                                  logger=lambda *_: None, out_dir=self.tmp)
+        self.assertEqual(res.total_ok(), 1)
+        self.assertEqual(len(glob.glob(os.path.join(self.tmp, "apply-*.json"))), 1)
+
+    def test_persist_failure_is_swallowed(self):
+        import os
+        from unittest.mock import patch
+
+        import airtv.apply as apply_mod
+        blocker = os.path.join(self.tmp, "not-a-dir")
+        open(blocker, "w").close()
+        with patch.object(apply_mod.verify, "run", return_value=_report(True)):
+            res = apply_mod.apply(RecAdb(), _plan(["com.a"]), yes=True,
+                                  logger=lambda *_: None, out_dir=blocker)
+        self.assertFalse(res.aborted, "落盘失败不该影响执行结果")
+
+    def test_dry_run_plan_without_yes_does_nothing(self):
+        import airtv.apply as apply_mod
+        from airtv.model import Plan, Step
+        adb = RecAdb()
+        plan = Plan(profile="t", steps=[Step(action="disable", packages=["com.a"])], dry_run=True)
+        res = apply_mod.apply(adb, plan, yes=False, logger=lambda *_: None)
+        self.assertTrue(res.aborted)
+        self.assertEqual(res.abort_reason, "dry-run")
+        self.assertEqual(adb.calls, [], "dry-run 不许碰设备")
+
+    def test_unknown_action_raises(self):
+        import airtv.apply as apply_mod
+        with self.assertRaises(ValueError):
+            apply_mod.apply(RecAdb(), _plan(["com.a"]), yes=True, action="explode")
+
+    def test_disable_skip_and_fail(self):
+        from unittest.mock import patch
+
+        import airtv.apply as apply_mod
+        adb = RecAdb(disable="Error: not installed")
+        with patch.object(apply_mod.verify, "run", return_value=_report(True)):
+            res = apply_mod.apply(adb, _plan(["com.a"]), yes=True, logger=lambda *_: None)
+        self.assertEqual(res.batches[0].skipped, 1)
+
+        adb2 = RecAdb(disable="java.lang.SecurityException: nope")
+        with patch.object(apply_mod.verify, "run", return_value=_report(True)):
+            res2 = apply_mod.apply(adb2, _plan(["com.b"]), yes=True, logger=lambda *_: None)
+        self.assertEqual(len(res2.batches[0].failed), 1)
+
+    def test_uninstall_skip_and_fail(self):
+        from unittest.mock import patch
+
+        import airtv.apply as apply_mod
+        adb = RecAdb(uninstall="Failure [not installed for 0]")
+        with patch.object(apply_mod.verify, "run", return_value=_report(True)):
+            res = apply_mod.apply(adb, _plan(["com.a"], action="uninstall"),
+                                  yes=True, action="uninstall", logger=lambda *_: None)
+        self.assertEqual(res.batches[0].skipped, 1)
+
+        adb2 = RecAdb(uninstall="Failure [DELETE_FAILED_INTERNAL_ERROR]")
+        with patch.object(apply_mod.verify, "run", return_value=_report(True)):
+            res2 = apply_mod.apply(adb2, _plan(["com.b"], action="uninstall"),
+                                   yes=True, action="uninstall", logger=lambda *_: None)
+        self.assertEqual(len(res2.batches[0].failed), 1)
+
+    def test_healthy_gate_resets_counter(self):
+        from unittest.mock import patch
+
+        import airtv.apply as apply_mod
+        adb = RecAdb()
+        with patch.object(apply_mod.verify, "run", return_value=_report(True, 95)):
+            res = apply_mod.apply(adb, _plan(["com.a"]), yes=True, logger=lambda *_: None)
+        self.assertFalse(res.aborted)
+        self.assertTrue(res.batches[0].health_ok)
+
+    def test_install_back_without_system_apk(self):
+        from unittest.mock import patch
+
+        import airtv.apply as apply_mod
+        adb = RecAdb(apk="")
+        with patch.object(apply_mod.verify, "run", side_effect=[_report(False), _report(True)]):
+            res = apply_mod.apply(adb, _plan(["com.a"], action="uninstall"),
+                                  yes=True, action="uninstall", logger=lambda *_: None)
+        self.assertTrue(res.batches[0].rolled_back)
+        self.assertFalse(adb.ran("pm install"), "没有系统 APK 时不该硬装")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

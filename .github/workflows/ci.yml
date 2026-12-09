@@ -78,3 +78,9 @@ jobs:
           /tmp/venv/bin/airtv --version
           /tmp/venv/bin/airtv reskin list
           /tmp/venv/bin/airtv focus bank
+
+      - name: 覆盖率报告（只报不拦）
+        run: |
+          pip install coverage
+          coverage run --include="airtv/*" -m unittest tests.test_smoke
+          coverage report -m | tail -20

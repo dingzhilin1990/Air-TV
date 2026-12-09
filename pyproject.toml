@@ -31,7 +31,7 @@ classifiers = [
 [project.optional-dependencies]
 # 可选：装了就用 PyPI 版（跟进修复），不装则用 airtv/vendor 里的内联版
 qr = ["qrcodegen>=1.8"]
-dev = ["ruff>=0.6", "mypy>=1.8"]
+dev = ["ruff>=0.6", "mypy>=1.8", "coverage>=7.6"]
 
 [project.scripts]
 airtv = "airtv.cli:main"

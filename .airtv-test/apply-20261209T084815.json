@@ -1,0 +1,21 @@
+{
+  "started_at": "2026-12-09T08:48:15",
+  "finished_at": "2026-12-09T08:48:15",
+  "aborted": false,
+  "abort_reason": "",
+  "batches": [
+    {
+      "batch": 1,
+      "packages": [
+        "com.a"
+      ],
+      "action": "uninstall",
+      "ok": 1,
+      "skipped": 0,
+      "failed": [],
+      "health_ok": false,
+      "health_score": 40,
+      "rolled_back": true
+    }
+  ]
+}
