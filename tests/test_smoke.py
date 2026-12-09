@@ -1532,5 +1532,218 @@ class TestApplyEdges(unittest.TestCase):
         self.assertFalse(adb.ran("pm install"), "没有系统 APK 时不该硬装")
 
 
+class RestoreAdb:
+    """restore 专用假设备：能改状态（启用/装回后当前路径会变）。"""
+
+    serial = "fake"
+
+    def __init__(self, installed=None, disabled=None, system_apk="/system/app/x/x.apk",
+                 enable_ok=True, install_out="Success"):
+        self.installed = dict(installed or {})
+        self.disabled = set(disabled or ())
+        self.system_apk = system_apk
+        self.enable_ok = enable_ok
+        self.install_out = install_out
+        self.install_pkg = ""
+        self.calls = []
+
+    def shell(self, cmd, timeout=None, retry=True):
+        self.calls.append(cmd)
+        if cmd == "pm list packages -d":
+            return "\n".join("package:%s" % p for p in sorted(self.disabled))
+        if cmd.startswith("pm path "):
+            path = self.installed.get(cmd.split()[-1])
+            return "package:%s" % path if path else ""
+        if cmd.startswith("pm enable "):
+            pkg = cmd.split()[-1]
+            if not self.enable_ok:
+                return "Error: nope"
+            self.disabled.discard(pkg)
+            return "new state: enabled"
+        if cmd.startswith("pm install"):
+            if "Success" in self.install_out and self.install_pkg:
+                self.installed[self.install_pkg] = "/data/app/x-1/base.apk"
+            return self.install_out
+        if "dumpsys package" in cmd:
+            return "codePath=/system/app/x" if self.system_apk else ""
+        if cmd.startswith("ls "):
+            return self.system_apk
+        if cmd.startswith("pm uninstall"):
+            return "Success"
+        return ""
+
+    def package_path(self, pkg):
+        return self.installed.get(pkg, "")
+
+    def push(self, local, remote):
+        self.calls.append("push " + remote)
+        return True
+
+    def ran(self, needle):
+        return any(needle in c for c in self.calls)
+
+
+class TestRestore(unittest.TestCase):
+    """restore 是"可逆"承诺的最后一环：禁用/装回/删副本/预演都要有测试。"""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.mkdtemp(prefix="airtv-restore-")
+
+    def _snapshot(self, *pkgs):
+        return {"id": "t", "packages": [{"name": p, "installed": True} for p in pkgs]}
+
+    def test_create_and_read_back(self):
+        import glob
+        import json
+        import os
+
+        from airtv import restore
+        from airtv.model import DeviceProfile, PackageEntry
+        adb = RestoreAdb(installed={"com.a": "/system/app/a/a.apk"})
+        prof = DeviceProfile(serial="s", model="M", brand="B", android="6.0.1", sdk=23)
+        entries = [PackageEntry(name="com.a", path="/system/app/a/a.apk", risk="green")]
+        path = restore.create(adb, prof, entries, self.tmp)
+        self.assertTrue(os.path.exists(path))
+        data = json.load(open(path, encoding="utf-8"))
+        self.assertEqual(data["device"]["model"], "M")
+        self.assertEqual(data["packages"][0]["name"], "com.a")
+        self.assertEqual(len(glob.glob(os.path.join(self.tmp, "snapshot-*.json"))), 1)
+
+    def test_list_latest_load(self):
+        import json
+        import os
+
+        from airtv import restore
+        for name in ("snapshot-20260101-000000-a.json", "snapshot-20260102-000000-b.json"):
+            json.dump({"id": name, "packages": []}, open(os.path.join(self.tmp, name), "w"))
+        self.assertEqual(len(restore.list_all(self.tmp)), 2)
+        self.assertTrue(restore.latest_path(self.tmp).endswith("b.json"))
+        self.assertEqual(restore.load(restore.latest_path(self.tmp))["id"],
+                         "snapshot-20260102-000000-b.json")
+
+    def test_preview_covers_four_states(self):
+        from airtv import restore
+        snap = {"packages": [
+            {"name": "gone", "installed": True},       # 快照已装、当前缺失 → 装回
+            {"name": "off", "installed": False},       # 快照已卸、当前被禁 → 启用
+            {"name": "back", "installed": False},      # 快照已卸、当前已装 → 跳过
+            {"name": "same", "installed": True},       # 一致 → 跳过
+        ]}
+        adb = RestoreAdb(installed={"off": "/system/app/o.apk",
+                                    "back": "/data/app/b.apk",
+                                    "same": "/system/app/s.apk"},
+                         disabled={"off"})
+        rows = {r["package"]: r["action"] for r in restore.preview(adb, snap)}
+        self.assertIn("装回", rows["gone"])
+        self.assertIn("启用", rows["off"])
+        self.assertIn("跳过", rows["back"])
+        self.assertIn("跳过", rows["same"])
+
+    def test_restore_enables_disabled(self):
+        from airtv import restore
+        adb = RestoreAdb(installed={"com.a": "/system/app/a/a.apk"}, disabled={"com.a"})
+        out = restore.restore(adb, self._snapshot("com.a"), logger=lambda *_: None)
+        self.assertEqual(out["com.a"], "已启用")
+        self.assertTrue(adb.ran("pm enable com.a"))
+        self.assertFalse(adb.ran("pm install"), "只是禁用，不该动 APK")
+
+    def test_restore_enable_failure_reported(self):
+        from airtv import restore
+        adb = RestoreAdb(installed={"com.a": "/system/app/a/a.apk"}, disabled={"com.a"},
+                         enable_ok=False)
+        out = restore.restore(adb, self._snapshot("com.a"), logger=lambda *_: None)
+        self.assertIn("启用失败", out["com.a"])
+
+    def test_restore_skips_installed(self):
+        from airtv import restore
+        adb = RestoreAdb(installed={"com.a": "/system/app/a/a.apk"})
+        out = restore.restore(adb, self._snapshot("com.a"), logger=lambda *_: None)
+        self.assertEqual(out["com.a"], "已安装，跳过")
+
+    def test_restore_missing_system_apk(self):
+        from airtv import restore
+        adb = RestoreAdb(system_apk="")
+        out = restore.restore(adb, self._snapshot("com.a"), logger=lambda *_: None)
+        self.assertEqual(out["com.a"], "找不到系统分区 APK")
+
+    def test_restore_dry_run_changes_nothing(self):
+        from airtv import restore
+        adb = RestoreAdb()
+        out = restore.restore(adb, self._snapshot("com.a"), dry_run=True, logger=lambda *_: None)
+        self.assertIn("[dry-run]", out["com.a"])
+        self.assertFalse(adb.ran("pm install"))
+
+    def test_restore_reinstalls_and_drops_copy(self):
+        from airtv import restore
+        adb = RestoreAdb()
+        adb.install_pkg = "com.a"
+        out = restore.restore(adb, self._snapshot("com.a"), logger=lambda *_: None)
+        self.assertEqual(out["com.a"], "已还原")
+        self.assertTrue(adb.ran("pm install -r --user 0 /system/app/x/x.apk"))
+        self.assertTrue(adb.ran("pm uninstall com.a"), "装回后要删掉 /data/app 副本")
+
+    def test_restore_install_failure_reported(self):
+        from airtv import restore
+        adb = RestoreAdb(install_out="Failure [INSTALL_FAILED_VERSION_DOWNGRADE]")
+        out = restore.restore(adb, self._snapshot("com.a"), logger=lambda *_: None)
+        self.assertIn("装回失败", out["com.a"])
+
+    def test_create_with_mirror_pushes_to_device(self):
+        from airtv import restore
+        from airtv.model import DeviceProfile, PackageEntry
+        adb = RestoreAdb()
+        path = restore.create(adb, DeviceProfile(model="M"), [PackageEntry(name="com.a")],
+                              self.tmp, mirror=True)
+        self.assertTrue(adb.ran("push /sdcard/.airtv/snapshot-"))
+        self.assertTrue(path.endswith(".json"))
+
+    def test_mirror_failure_is_silent(self):
+        from airtv import restore
+
+        class NoPush(RestoreAdb):
+            def push(self, local, remote):
+                raise RuntimeError("device offline")
+
+        path = restore.create(NoPush(), __import__("airtv.model", fromlist=["DeviceProfile"]).DeviceProfile(),
+                              [], self.tmp, mirror=True)
+        self.assertTrue(path.endswith(".json"), "镜像失败不该让快照生成失败")
+
+    def test_list_all_missing_dir_and_corrupt_file(self):
+        import os
+
+        from airtv import restore
+        self.assertEqual(restore.list_all(os.path.join(self.tmp, "nope")), [])
+        bad = os.path.join(self.tmp, "snapshot-bad.json")
+        open(bad, "w").write("{ not json")
+        self.assertEqual(restore.list_all(self.tmp), [], "坏文件要跳过，不能抛")
+
+    def test_preview_restore_when_missing(self):
+        from airtv import restore
+        adb = RestoreAdb()
+        rows = restore.preview(adb, {"packages": [{"name": "gone", "installed": False}]})
+        self.assertIn("还原", rows[0]["action"])
+
+    def test_preview_only_filter(self):
+        from airtv import restore
+        adb = RestoreAdb(installed={"com.a": "/system/app/a.apk", "com.b": "/system/app/b.apk"})
+        rows = restore.preview(adb, self._snapshot("com.a", "com.b"), only=["com.a"])
+        self.assertEqual([r["package"] for r in rows], ["com.a"])
+
+    def test_restore_dry_run_on_disabled(self):
+        from airtv import restore
+        adb = RestoreAdb(installed={"com.a": "/system/app/a.apk"}, disabled={"com.a"})
+        out = restore.restore(adb, self._snapshot("com.a"), dry_run=True, logger=lambda *_: None)
+        self.assertIn("[dry-run]", out["com.a"])
+        self.assertFalse(adb.ran("pm enable"))
+
+    def test_restore_only_filter(self):
+        from airtv import restore
+        adb = RestoreAdb(installed={"com.a": "/system/app/a.apk", "com.b": "/system/app/b.apk"})
+        out = restore.restore(adb, self._snapshot("com.a", "com.b"),
+                              only=["com.b"], logger=lambda *_: None)
+        self.assertEqual(list(out), ["com.b"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
